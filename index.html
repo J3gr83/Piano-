@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Piano Pal</title>
+  <!-- Tailwind CSS for responsive layout and modern styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Base styling & touch optimization */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0f172a; /* slate-900 */
+      color: #f8fafc; /* slate-50 */
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      touch-action: manipulation;
+    }
+
+    /* Piano container filling the majority of the viewport */
+    .piano-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      padding: 0.5rem 0.5rem 0.75rem 0.5rem;
+      gap: 2px;
+      background: #020617; /* slate-950 */
+      border-top: 2px solid #1e293b;
+    }
+
+    /* White piano keys */
+    .white-key {
+      position: relative;
+      flex: 1;
+      height: 100%;
+      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 15%, #e2e8f0 100%);
+      border: 1px solid #94a3b8;
+      border-radius: 0 0 10px 10px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4), inset 0 -4px 0 rgba(148, 163, 184, 0.4);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 12px;
+      transition: transform 0.06s ease, background 0.08s ease, box-shadow 0.08s ease;
+      z-index: 1;
+    }
+
+    .white-key:active,
+    .white-key.pressed {
+      transform: translateY(3px);
+      background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    .white-key.target-hint {
+      background: linear-gradient(180deg, #dbeafe 0%, #93c5fd 60%, #60a5fa 100%);
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.65), inset 0 -4px 0 rgba(37, 99, 235, 0.5);
+    }
+
+    .white-key.flash-correct {
+      background: linear-gradient(180deg, #bbf7d0 0%, #4ade80 60%, #22c55e 100%) !important;
+      box-shadow: 0 0 24px rgba(34, 197, 94, 0.85) !important;
+    }
+
+    .white-key.flash-wrong {
+      background: linear-gradient(180deg, #fecaca 0%, #f87171 60%, #ef4444 100%) !important;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.85) !important;
+    }
+
+    /* Black piano keys */
+    .black-key {
+      position: absolute;
+      top: 0;
+      height: 60%;
+      background: linear-gradient(180deg, #334155 0%, #0f172a 70%, #020617 100%);
+      border: 1px solid #020617;
+      border-radius: 0 0 7px 7px;
+      box-shadow: 0 6px 10px rgba(0, 0, 0, 0.65), inset 0 -3px 0 rgba(71, 85, 105, 0.5);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 8px;
+      transition: transform 0.06s ease, background 0.08s ease;
+      z-index: 2;
+    }
+
+    .black-key:active,
+    .black-key.pressed {
+      transform: translateY(3px);
+      background: linear-gradient(180deg, #1e293b 0%, #020617 100%);
+    }
+
+    .black-key.target-hint {
+      background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 80%, #1e3a8a 100%);
+      box-shadow: 0 0 16px rgba(59, 130, 246, 0.8);
+    }
+
+    .black-key.flash-correct {
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%) !important;
+      box-shadow: 0 0 20px rgba(34, 197, 94, 0.9) !important;
+    }
+
+    .black-key.flash-wrong {
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%) !important;
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.9) !important;
+    }
+
+    /* Drawer transition */
+    #settingsDrawer {
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+    }
+
+    #settingsDrawer.closed {
+      transform: translateX(100%);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    #settingsOverlay {
+      transition: opacity 0.2s ease;
+    }
+
+    #settingsOverlay.closed {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Subtle pulse for mic active dot */
+    @keyframes micPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+    .mic-pulse {
+      animation: micPulse 1.4s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-slate-900 text-slate-50">
+
+  <!-- Minimal Top Bar: Compact Target Note Prompt + Score + Mic Status + Ellipsis Menu Button (⋮) -->
+  <header class="relative flex items-center justify-between px-3 sm:px-5 py-2 bg-slate-900/95 border-b border-slate-800 shrink-0 h-[18vh] min-h-[76px] max-h-[120px]">
+    
+    <!-- Left: Compact Score & Streak Badge -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div class="flex items-center gap-2 bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5 shadow-sm">
+        <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold hidden sm:inline">Score</span>
+        <span id="scoreDisplay" class="text-lg sm:text-xl font-bold text-emerald-400 tabular-nums">0</span>
+        <span class="text-slate-600">|</span>
+        <span class="text-xs sm:text-sm font-semibold text-amber-400 flex items-center gap-1" title="Current Streak">
+          🔥 <span id="streakDisplay" class="tabular-nums">0</span>
+        </span>
+      </div>
+
+      <!-- Mic / Input Mode Indicator Pill -->
+      <div id="modeBadge" class="hidden sm:flex items-center gap-1.5 bg-slate-800/80 border border-slate-700/80 rounded-full px-2.5 py-1 text-xs font-medium text-slate-300">
+        <span id="statusDot" class="w-2 h-2 rounded-full bg-sky-400"></span>
+        <span id="modeLabel">Touch</span>
+      </div>
+    </div>
+
+    <!-- Center: Prominent Target Note Prompt -->
+    <div class="flex flex-col items-center justify-center flex-1 px-2">
+      <div class="flex items-baseline gap-2">
+        <span id="promptLabel" class="text-[10px] sm:text-xs uppercase tracking-widest text-slate-400 font-semibold">Play Note</span>
+        <span id="songProgress" class="hidden text-[10px] sm:text-xs font-semibold text-sky-400">1/14</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <div id="targetNoteDisplay" class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white drop-shadow">
+          C4
+        </div>
+        <div id="detectedNotePill" class="hidden text-xs font-semibold px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300">
+          Heard: <span id="detectedNoteText" class="text-white">--</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Compact Menu Button (⋮) -->
+    <div class="flex items-center gap-2">
+      <button id="mobileMicDot" class="sm:hidden flex items-center justify-center w-8 h-8 rounded-full bg-slate-800 border border-slate-700" title="Input Mode Status" aria-label="Input Mode Status">
+        <span id="mobileStatusDot" class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+      </button>
+      <button id="openMenuBtn" class="flex items-center justify-center w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 border border-slate-700 text-slate-100 transition shadow-sm" aria-label="Open Settings Menu" title="Settings Menu">
+        <!-- Three vertical dots (ellipsis ⋮) icon -->
+        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+          <circle cx="12" cy="5" r="2"></circle>
+          <circle cx="12" cy="12" r="2"></circle>
+          <circle cx="12" cy="19" r="2"></circle>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Piano Keyboard Area (fills remaining viewport height) -->
+  <main class="relative flex-1 w-full overflow-hidden">
+    <div id="piano" class="piano-wrapper"></div>
+
+    <!-- Subtle floating feedback toast (replaces alerts) -->
+    <div id="toast" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-slate-800/95 border border-slate-600 text-sm font-semibold text-white shadow-lg opacity-0 transition-opacity duration-200 z-20">
+      Ready
+    </div>
+  </main>
+
+  <!-- Backdrop Overlay for Settings Drawer -->
+  <div id="settingsOverlay" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-40 closed"></div>
+
+  <!-- Collapsible Settings Drawer (All Controls Hidden Here) -->
+  <aside id="settingsDrawer" class="fixed top-0 right-0 h-full w-full max-w-sm bg-slate-900 border-l border-slate-700 shadow-2xl z-50 flex flex-col closed">
+    <!-- Drawer Header -->
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl">🎹</span>
+        <div>
+          <h1 class="text-lg font-bold text-white leading-tight">Piano Pal</h1>
+          <p class="text-xs text-slate-400">Practice & Settings</p>
+        </div>
+      </div>
+      <button id="closeMenuBtn" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition" aria-label="Close Menu">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Scrollable Settings Content -->
+    <div class="flex-1 overflow-y-auto px-5 py-4 space-y-5 text-sm">
+
+      <!-- Input Mode Section -->
+      <section class="space-y-2">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Input Mode</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button data-mode="touch" class="mode-btn py-2.5 px-2 rounded-xl border font-semibold text-xs transition bg-sky-600 border-sky-400 text-white">
+            👆 Touch
+          </button>
+          <button data-mode="mic" class="mode-btn py-2.5 px-2 rounded-xl border font-semibold text-xs transition bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700">
+            🎤 Mic
+          </button>
+          <button data-mode="midi" class="mode-btn py-2.5 px-2 rounded-xl border font-semibold text-xs transition bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700">
+            🔌 MIDI
+          </button>
+        </div>
+        <p id="inputStatusText" class="text-xs text-slate-400 leading-snug">
+          Tap the piano keys directly on the screen.
+        </p>
+      </section>
+
+      <!-- Learning Mode / Song Selection -->
+      <section class="space-y-2">
+        <label for="activitySelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Practice Mode / Song</label>
+        <select id="activitySelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-100 font-medium focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <option value="random">Random Notes</option>
+          <option value="twinkle">Twinkle Twinkle Little Star</option>
+          <option value="mary">Mary Had a Little Lamb</option>
+          <option value="ode">Ode to Joy (Short)</option>
+        </select>
+      </section>
+
+      <!-- Octave Range -->
+      <section class="space-y-2">
+        <label for="octaveSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Octave Range</label>
+        <select id="octaveSelect" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-100 font-medium focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <option value="C4-C5">1 Octave (C4 – C5)</option>
+          <option value="C3-C5" selected>2 Octaves (C3 – C5)</option>
+          <option value="C4-C6">2 Octaves High (C4 – C6)</option>
+        </select>
+      </section>
+
+      <!-- Audio Feedback Settings -->
+      <section class="space-y-3 bg-slate-800/50 border border-slate-800 rounded-2xl p-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-semibold text-slate-100">Feedback Sounds</div>
+            <div class="text-xs text-slate-400">Gentle chime (right) / soft tone (wrong)</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="feedbackToggle" type="checkbox" checked class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+          </label>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs text-slate-400">
+            <span>Volume</span>
+            <span id="volumeLabel">50%</span>
+          </div>
+          <input id="volumeSlider" type="range" min="0" max="100" value="50" class="w-full accent-sky-500 cursor-pointer" />
+        </div>
+      </section>
+
+      <!-- Visual Options -->
+      <section class="space-y-3 bg-slate-800/50 border border-slate-800 rounded-2xl p-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-semibold text-slate-100">Highlight Target Key</div>
+            <div class="text-xs text-slate-400">Show blue hint on the keyboard</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="hintToggle" type="checkbox" checked class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:bg-sky-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="font-semibold text-slate-100">Show Key Labels</div>
+            <div class="text-xs text-slate-400">Display note names on keys</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="labelsToggle" type="checkbox" checked class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:bg-sky-500 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between pt-1 border-t border-slate-700/60">
+          <div>
+            <div class="font-semibold text-slate-100">Keep Screen Awake</div>
+            <div id="wakeLockStatus" class="text-xs text-slate-400">Requesting wake lock...</div>
+          </div>
+          <span id="wakeLockBadge" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+        </div>
+      </section>
+
+      <!-- Actions -->
+      <section class="flex gap-2 pt-1">
+        <button id="skipNoteBtn" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 font-semibold text-xs text-slate-200 transition">
+          Skip Note
+        </button>
+        <button id="resetScoreBtn" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-rose-900/50 border border-slate-700 font-semibold text-xs text-rose-300 transition">
+          Reset Score
+        </button>
+      </section>
+    </div>
+  </aside>
+
+  <script>
+    /*************************************************************************
+     * PIANO PAL — Single-File Interactive Piano Learning App
+     *************************************************************************/
+
+    const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+    const SONGS = {
+      twinkle: {
+        name: 'Twinkle Twinkle',
+        notes: [
+          'C4', 'C4', 'G4', 'G4', 'A4', 'A4', 'G4',
+          'F4', 'F4', 'E4', 'E4', 'D4', 'D4', 'C4',
+          'G4', 'G4', 'F4', 'F4', 'E4', 'E4', 'D4',
+          'G4', 'G4', 'F4', 'F4', 'E4', 'E4', 'D4',
+          'C4', 'C4', 'G4', 'G4', 'A4', 'A4', 'G4',
+          'F4', 'F4', 'E4', 'E4', 'D4', 'D4', 'C4'
+        ]
+      },
+      mary: {
+        name: 'Mary Had a Little Lamb',
+        notes: [
+          'E4', 'D4', 'C4', 'D4', 'E4', 'E4', 'E4',
+          'D4', 'D4', 'D4', 'E4', 'G4', 'G4',
+          'E4', 'D4', 'C4', 'D4', 'E4', 'E4', 'E4',
+          'E4', 'D4', 'D4', 'E4', 'D4', 'C4'
+        ]
+      },
+      ode: {
+        name: 'Ode to Joy',
+        notes: [
+          'E4', 'E4', 'F4', 'G4', 'G4', 'F4', 'E4', 'D4',
+          'C4', 'C4', 'D4', 'E4', 'E4', 'D4', 'D4',
+          'E4', 'E4', 'F4', 'G4', 'G4', 'F4', 'E4', 'D4',
+          'C4', 'C4', 'D4', 'E4', 'D4', 'C4', 'C4'
+        ]
+      }
+    };
+
+    const OCTAVE_RANGES = {
+      'C4-C5': { startMidi: 60, endMidi: 72 },
+      'C3-C5': { startMidi: 48, endMidi: 72 },
+      'C4-C6': { startMidi: 60, endMidi: 84 }
+    };
+
+    // App State
+    const state = {
+      inputMode: 'touch', // 'touch' | 'mic' | 'midi'
+      activity: 'random', // 'random' | 'twinkle' | 'mary' | 'ode'
+      octaveRange: 'C3-C5',
+      feedbackEnabled: true,
+      volume: 0.5,
+      showHints: true,
+      showLabels: true,
+      targetMidi: 60,
+      songIndex: 0,
+      score: 0,
+      streak: 0,
+      locked: false, // brief lock after correct note to prevent double-trigger
+      lastMicMidi: null,
+      lastMicTime: 0,
+      micStableCount: 0,
+      micCandidateMidi: null
+    };
+
+    // DOM Elements
+    const pianoEl = document.getElementById('piano');
+    const targetNoteDisplay = document.getElementById('targetNoteDisplay');
+    const promptLabel = document.getElementById('promptLabel');
+    const songProgress = document.getElementById('songProgress');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const streakDisplay = document.getElementById('streakDisplay');
+    const detectedNotePill = document.getElementById('detectedNotePill');
+    const detectedNoteText = document.getElementById('detectedNoteText');
+    const statusDot = document.getElementById('statusDot');
+    const mobileStatusDot = document.getElementById('mobileStatusDot');
+    const modeLabel = document.getElementById('modeLabel');
+    const inputStatusText = document.getElementById('inputStatusText');
+    const toastEl = document.getElementById('toast');
+
+    const settingsDrawer = document.getElementById('settingsDrawer');
+    const settingsOverlay = document.getElementById('settingsOverlay');
+    const openMenuBtn = document.getElementById('openMenuBtn');
+    const closeMenuBtn = document.getElementById('closeMenuBtn');
+
+    const activitySelect = document.getElementById('activitySelect');
+    const octaveSelect = document.getElementById('octaveSelect');
+    const feedbackToggle = document.getElementById('feedbackToggle');
+    const volumeSlider = document.getElementById('volumeSlider');
+    const volumeLabel = document.getElementById('volumeLabel');
+    const hintToggle = document.getElementById('hintToggle');
+    const labelsToggle = document.getElementById('labelsToggle');
+    const skipNoteBtn = document.getElementById('skipNoteBtn');
+    const resetScoreBtn = document.getElementById('resetScoreBtn');
+    const wakeLockStatus = document.getElementById('wakeLockStatus');
+    const wakeLockBadge = document.getElementById('wakeLockBadge');
+
+    // Helpers
+    function midiToNoteName(midi) {
+      const note = NOTE_NAMES[midi % 12];
+      const octave = Math.floor(midi / 12) - 1;
+      return `${note}${octave}`;
+    }
+
+    function noteNameToMidi(name) {
+      const match = name.match(/^([A-G]#?)(-?\d)$/);
+      if (!match) return 60;
+      const noteIdx = NOTE_NAMES.indexOf(match[1]);
+      const octave = parseInt(match[2], 10);
+      return (octave + 1) * 12 + noteIdx;
+    }
+
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function freqToMidi(freq) {
+      return Math.round(12 * Math.log2(freq / 440) + 69);
+    }
+
+    function isBlackKey(midi) {
+      return [1, 3, 6, 8, 10].includes(midi % 12);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.add('opacity-0'), 1800);
+    }
+
+    /*************************************************************************
+     * WEB AUDIO API — Synthesis & Gentle Feedback Chimes
+     *************************************************************************/
+    let audioCtx = null;
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    /** Play a soft synthesized piano note when tapping keys on screen */
+    function playPianoNote(midi) {
+      const ctx = ensureAudioContext();
+      if (!ctx || state.volume <= 0) return;
+
+      const now = ctx.currentTime;
+      const freq = midiToFreq(midi);
+
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+
+      osc1.type = 'triangle';
+      osc1.frequency.setValueAtTime(freq, now);
+
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(freq * 2, now);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(Math.min(freq * 4, 4000), now);
+
+      const vol = 0.25 * state.volume;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.9);
+
+      const osc2Gain = ctx.createGain();
+      osc2Gain.gain.setValueAtTime(0.25, now);
+
+      osc1.connect(filter);
+      osc2.connect(osc2Gain);
+      osc2Gain.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 0.95);
+      osc2.stop(now + 0.95);
+    }
+
+    /** Gentle pleasant synthesized bell chime for a CORRECT note */
+    function playCorrectChime() {
+      if (!state.feedbackEnabled || state.volume <= 0) return;
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const vol = 0.16 * state.volume;
+
+      // Soft ascending two-note bell chime (C6 -> E6 feel)
+      const freqs = [880, 1318.5];
+      freqs.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        const start = now + idx * 0.07;
+        osc.frequency.setValueAtTime(f, start);
+
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(vol, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.5);
+      });
+    }
+
+    /** Soft, lower muted tone for an INCORRECT note */
+    function playWrongTone() {
+      if (!state.feedbackEnabled || state.volume <= 0) return;
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const vol = 0.14 * state.volume;
+
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(210, now);
+      osc.frequency.exponentialRampToValueAtTime(165, now + 0.18);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(480, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.28);
+    }
+
+    /*************************************************************************
+     * PIANO KEYBOARD RENDERING
+     *************************************************************************/
+    const keyElements = new Map();
+
+    function renderPiano() {
+      pianoEl.innerHTML = '';
+      keyElements.clear();
+
+      const { startMidi, endMidi } = OCTAVE_RANGES[state.octaveRange];
+      const whiteMidis = [];
+      for (let m = startMidi; m <= endMidi; m++) {
+        if (!isBlackKey(m)) whiteMidis.push(m);
+      }
+
+      const totalWhites = whiteMidis.length;
+      const whiteWidthPercent = 100 / totalWhites;
+
+      // Create white keys
+      whiteMidis.forEach((midi) => {
+        const key = document.createElement('button');
+        key.type = 'button';
+        key.className = 'white-key';
+        key.dataset.midi = midi;
+        key.setAttribute('aria-label', midiToNoteName(midi));
+
+        if (state.showLabels) {
+          const label = document.createElement('span');
+          label.className = 'text-[10px] sm:text-xs font-bold text-slate-600 pointer-events-none';
+          label.textContent = midiToNoteName(midi);
+          key.appendChild(label);
+        }
+
+        attachKeyListeners(key, midi);
+        pianoEl.appendChild(key);
+        keyElements.set(midi, key);
+      });
+
+      // Create black keys overlaid between white keys
+      let whiteIndex = 0;
+      for (let m = startMidi; m <= endMidi; m++) {
+        if (!isBlackKey(m)) {
+          whiteIndex++;
+        } else {
+          const key = document.createElement('button');
+          key.type = 'button';
+          key.className = 'black-key';
+          key.dataset.midi = m;
+          key.setAttribute('aria-label', midiToNoteName(m));
+
+          const blackWidth = whiteWidthPercent * 0.62;
+          const leftPos = (whiteIndex * whiteWidthPercent) - (blackWidth / 2);
+          key.style.width = `${blackWidth}%`;
+          key.style.left = `calc(${leftPos}% + 1px)`;
+
+          if (state.showLabels) {
+            const label = document.createElement('span');
+            label.className = 'text-[9px] sm:text-[10px] font-semibold text-slate-300 pointer-events-none';
+            label.textContent = NOTE_NAMES[m % 12];
+            key.appendChild(label);
+          }
+
+          attachKeyListeners(key, m);
+          pianoEl.appendChild(key);
+          keyElements.set(m, key);
+        }
+      }
+
+      updateTargetHighlight();
+    }
+
+    function attachKeyListeners(el, midi) {
+      const handlePress = (e) => {
+        e.preventDefault();
+        ensureAudioContext();
+        el.classList.add('pressed');
+        playPianoNote(midi);
+        evaluatePlayedNote(midi, 'touch');
+      };
+
+      const handleRelease = () => {
+        el.classList.remove('pressed');
+      };
+
+      el.addEventListener('pointerdown', handlePress);
+      el.addEventListener('pointerup', handleRelease);
+      el.addEventListener('pointerleave', handleRelease);
+      el.addEventListener('pointercancel', handleRelease);
+    }
+
+    function flashKey(midi, type) {
+      const el = keyElements.get(midi);
+      if (!el) return;
+      const cls = type === 'correct' ? 'flash-correct' : 'flash-wrong';
+      el.classList.add(cls);
+      setTimeout(() => el.classList.remove(cls), 360);
+    }
+
+    function updateTargetHighlight() {
+      keyElements.forEach((el) => el.classList.remove('target-hint'));
+      if (state.showHints && keyElements.has(state.targetMidi)) {
+        keyElements.get(state.targetMidi).classList.add('target-hint');
+      }
+      targetNoteDisplay.textContent = midiToNoteName(state.targetMidi);
+    }
+
+    /*************************************************************************
+     * LEARNING LOGIC (Random Notes & Beginner Songs)
+     *************************************************************************/
+    function pickNextTarget() {
+      const { startMidi, endMidi } = OCTAVE_RANGES[state.octaveRange];
+
+      if (state.activity === 'random') {
+        promptLabel.textContent = 'Play Note';
+        songProgress.classList.add('hidden');
+        // Prefer natural white notes for friendly child practice, avoid immediate repeat
+        const candidates = [];
+        for (let m = startMidi; m <= endMidi; m++) {
+          if (!isBlackKey(m) && m !== state.targetMidi) candidates.push(m);
+        }
+        state.targetMidi = candidates[Math.floor(Math.random() * candidates.length)] || 60;
+      } else {
+        const song = SONGS[state.activity];
+        if (state.songIndex >= song.notes.length) {
+          state.songIndex = 0;
+          showToast(`Great job! Finished ${song.name} 🎉`);
+        }
+        promptLabel.textContent = song.name;
+        songProgress.textContent = `${state.songIndex + 1}/${song.notes.length}`;
+        songProgress.classList.remove('hidden');
+        state.targetMidi = noteNameToMidi(song.notes[state.songIndex]);
+      }
+
+      updateTargetHighlight();
+    }
+
+    function evaluatePlayedNote(midi, source) {
+      if (state.locked) return;
+
+      // In mic mode, show what was heard
+      if (source === 'mic') {
+        detectedNoteText.textContent = midiToNoteName(midi);
+        detectedNotePill.classList.remove('hidden');
+      }
+
+      // Check match: exact MIDI match or same pitch class if note is outside selected keyboard range
+      const isCorrect = (midi === state.targetMidi);
+
+      if (isCorrect) {
+        state.locked = true;
+        state.score += 1;
+        state.streak += 1;
+        scoreDisplay.textContent = state.score;
+        streakDisplay.textContent = state.streak;
+
+        flashKey(midi, 'correct');
+        playCorrectChime();
+
+        if (state.activity !== 'random') {
+          state.songIndex += 1;
+        }
+
+        setTimeout(() => {
+          state.locked = false;
+          pickNextTarget();
+        }, 420);
+      } else {
+        state.streak = 0;
+        streakDisplay.textContent = state.streak;
+        flashKey(midi, 'wrong');
+        playWrongTone();
+      }
+    }
+
+    /*************************************************************************
+     * MICROPHONE PITCH DETECTION (Autocorrelation)
+     *************************************************************************/
+    let micStream = null;
+    let micAnalyser = null;
+    let micDataArray = null;
+    let micRafId = null;
+
+    async function startMicrophone() {
+      stopMicrophone();
+      try {
+        const ctx = ensureAudioContext();
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          }
+        });
+        const source = ctx.createMediaStreamSource(micStream);
+        micAnalyser = ctx.createAnalyser();
+        micAnalyser.fftSize = 2048;
+        micDataArray = new Float32Array(micAnalyser.fftSize);
+        source.connect(micAnalyser);
+
+        setInputStatus('mic', 'Listening...', 'bg-emerald-400 mic-pulse');
+        inputStatusText.textContent = 'Microphone active — play a note on your piano.';
+        detectedNotePill.classList.remove('hidden');
+        showToast('Microphone listening 🎤');
+
+        const detectLoop = () => {
+          if (state.inputMode !== 'mic' || !micAnalyser) return;
+          micAnalyser.getFloatTimeDomainData(micDataArray);
+          const freq = autoCorrelate(micDataArray, ctx.sampleRate);
+
+          if (freq > 80 && freq < 1400) {
+            const midi = freqToMidi(freq);
+            const now = performance.now();
+
+            // Require brief stability to filter transient noise
+            if (midi === state.micCandidateMidi) {
+              state.micStableCount++;
+            } else {
+              state.micCandidateMidi = midi;
+              state.micStableCount = 1;
+            }
+
+            if (state.micStableCount >= 3) {
+              if (midi !== state.lastMicMidi || now - state.lastMicTime > 650) {
+                state.lastMicMidi = midi;
+                state.lastMicTime = now;
+                evaluatePlayedNote(midi, 'mic');
+              }
+            }
+          } else {
+            state.micStableCount = 0;
+            state.lastMicMidi = null;
+          }
+
+          micRafId = requestAnimationFrame(detectLoop);
+        };
+        detectLoop();
+      } catch (err) {
+        console.error('Mic error:', err);
+        inputStatusText.textContent = 'Microphone access denied or unavailable. Switched to Touch Mode.';
+        showToast('Mic permission denied');
+        switchInputMode('touch');
+      }
+    }
+
+    function stopMicrophone() {
+      if (micRafId) {
+        cancelAnimationFrame(micRafId);
+        micRafId = null;
+      }
+      if (micStream) {
+        micStream.getTracks().forEach((t) => t.stop());
+        micStream = null;
+      }
+      micAnalyser = null;
+      detectedNotePill.classList.add('hidden');
+    }
+
+    /** Basic normalized autocorrelation pitch detector */
+    function autoCorrelate(buf, sampleRate) {
+      let size = buf.length;
+      let rms = 0;
+      for (let i = 0; i < size; i++) {
+        rms += buf[i] * buf[i];
+      }
+      rms = Math.sqrt(rms / size);
+      if (rms < 0.018) return -1; // Noise floor threshold
+
+      let r1 = 0;
+      let r2 = size - 1;
+      const thres = 0.2;
+      for (let i = 0; i < size / 2; i++) {
+        if (Math.abs(buf[i]) < thres) { r1 = i; break; }
+      }
+      for (let i = 1; i < size / 2; i++) {
+        if (Math.abs(buf[size - i]) < thres) { r2 = size - i; break; }
+      }
+
+      buf = buf.slice(r1, r2);
+      size = buf.length;
+      if (size < 20) return -1;
+
+      const c = new Array(size).fill(0);
+      for (let i = 0; i < size; i++) {
+        for (let j = 0; j < size - i; j++) {
+          c[i] = c[i] + buf[j] * buf[j + i];
+        }
+      }
+
+      let d = 0;
+      while (d < size - 1 && c[d] > c[d + 1]) d++;
+
+      let maxval = -1;
+      let maxpos = -1;
+      for (let i = d; i < size; i++) {
+        if (c[i] > maxval) {
+          maxval = c[i];
+          maxpos = i;
+        }
+      }
+
+      let T0 = maxpos;
+      if (T0 <= 0) return -1;
+      return sampleRate / T0;
+    }
+
+    /*************************************************************************
+     * WEB MIDI SUPPORT
+     *************************************************************************/
+    let midiAccess = null;
+
+    async function startMIDI() {
+      if (!navigator.requestMIDIAccess) {
+        inputStatusText.textContent = 'Web MIDI is not supported on this browser. Switched to Touch Mode.';
+        showToast('MIDI not supported');
+        switchInputMode('touch');
+        return;
+      }
+
+      try {
+        midiAccess = await navigator.requestMIDIAccess();
+        const inputs = Array.from(midiAccess.inputs.values());
+
+        const bindInputs = () => {
+          for (const input of midiAccess.inputs.values()) {
+            input.onmidimessage = (msg) => {
+              if (state.inputMode !== 'midi') return;
+              const [status, note, velocity] = msg.data;
+              const command = status & 0xf0;
+              if (command === 0x90 && velocity > 0) {
+                evaluatePlayedNote(note, 'midi');
+              }
+            };
+          }
+        };
+
+        bindInputs();
+        midiAccess.onstatechange = bindInputs;
+
+        setInputStatus('midi', inputs.length ? 'MIDI Ready' : 'No MIDI Device', 'bg-violet-400');
+        inputStatusText.textContent = inputs.length
+          ? `Connected to ${inputs.length} MIDI device(s).`
+          : 'MIDI ready — plug in a keyboard cable.';
+        showToast(inputs.length ? 'MIDI Connected 🔌' : 'Waiting for MIDI device...');
+      } catch (err) {
+        console.error('MIDI error:', err);
+        inputStatusText.textContent = 'Could not access MIDI devices.';
+        showToast('MIDI error');
+      }
+    }
+
+    /*************************************************************************
+     * SCREEN WAKE LOCK API (Prevent tablet sleep during practice)
+     *************************************************************************/
+    let wakeLock = null;
+
+    async function requestWakeLock() {
+      if (!('wakeLock' in navigator)) {
+        wakeLockStatus.textContent = 'Not supported by this browser';
+        wakeLockBadge.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+        return;
+      }
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLockStatus.textContent = 'Active — screen will stay on';
+        wakeLockBadge.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+
+        wakeLock.addEventListener('release', () => {
+          wakeLockStatus.textContent = 'Paused (tab inactive)';
+          wakeLockBadge.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+        });
+      } catch (err) {
+        wakeLockStatus.textContent = 'Unavailable right now';
+        wakeLockBadge.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        requestWakeLock();
+      }
+    });
+
+    /*************************************************************************
+     * UI & MENU CONTROLS
+     *************************************************************************/
+    function setInputStatus(mode, label, dotClass) {
+      modeLabel.textContent = label;
+      statusDot.className = `w-2 h-2 rounded-full ${dotClass}`;
+      mobileStatusDot.className = `w-2.5 h-2.5 rounded-full ${dotClass}`;
+    }
+
+    function switchInputMode(mode) {
+      state.inputMode = mode;
+
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        const active = btn.dataset.mode === mode;
+        btn.className = active
+          ? 'mode-btn py-2.5 px-2 rounded-xl border font-semibold text-xs transition bg-sky-600 border-sky-400 text-white'
+          : 'mode-btn py-2.5 px-2 rounded-xl border font-semibold text-xs transition bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700';
+      });
+
+      if (mode !== 'mic') stopMicrophone();
+
+      if (mode === 'touch') {
+        setInputStatus('touch', 'Touch', 'bg-sky-400');
+        inputStatusText.textContent = 'Tap the piano keys directly on the screen.';
+      } else if (mode === 'mic') {
+        startMicrophone();
+      } else if (mode === 'midi') {
+        startMIDI();
+      }
+    }
+
+    function openMenu() {
+      settingsDrawer.classList.remove('closed');
+      settingsOverlay.classList.remove('closed');
+    }
+
+    function closeMenu() {
+      settingsDrawer.classList.add('closed');
+      settingsOverlay.classList.add('closed');
+    }
+
+    openMenuBtn.addEventListener('click', openMenu);
+    closeMenuBtn.addEventListener('click', closeMenu);
+    settingsOverlay.addEventListener('click', closeMenu);
+
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ensureAudioContext();
+        switchInputMode(btn.dataset.mode);
+      });
+    });
+
+    activitySelect.addEventListener('change', (e) => {
+      state.activity = e.target.value;
+      state.songIndex = 0;
+      pickNextTarget();
+    });
+
+    octaveSelect.addEventListener('change', (e) => {
+      state.octaveRange = e.target.value;
+      renderPiano();
+      if (state.activity === 'random') pickNextTarget();
+    });
+
+    feedbackToggle.addEventListener('change', (e) => {
+      state.feedbackEnabled = e.target.checked;
+    });
+
+    volumeSlider.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      state.volume = val / 100;
+      volumeLabel.textContent = `${val}%`;
+    });
+
+    hintToggle.addEventListener('change', (e) => {
+      state.showHints = e.target.checked;
+      updateTargetHighlight();
+    });
+
+    labelsToggle.addEventListener('change', (e) => {
+      state.showLabels = e.target.checked;
+      renderPiano();
+    });
+
+    skipNoteBtn.addEventListener('click', () => {
+      if (state.activity !== 'random') state.songIndex += 1;
+      pickNextTarget();
+    });
+
+    resetScoreBtn.addEventListener('click', () => {
+      state.score = 0;
+      state.streak = 0;
+      scoreDisplay.textContent = '0';
+      streakDisplay.textContent = '0';
+      showToast('Score reset');
+    });
+
+    // Initialize App
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPiano();
+      pickNextTarget();
+      requestWakeLock();
+    });
+  </script>
+</body>
+</html>
