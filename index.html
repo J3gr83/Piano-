@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Piano Pal" />
+  <title>Piano Pal</title>
+
+  <!-- Custom SVG Favicon & Apple Touch Icon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Crect x='18' y='24' width='64' height='52' rx='6' fill='%23ffffff'/%3E%3Cpath d='M34 24v52M50 24v52M66 24v52' stroke='%23cbd5e1' stroke-width='2'/%3E%3Crect x='28' y='24' width='12' height='30' rx='2' fill='%231e293b'/%3E%3Crect x='44' y='24' width='12' height='30' rx='2' fill='%231e293b'/%3E%3Crect x='60' y='24' width='12' height='30' rx='2' fill='%231e293b'/%3E%3Ccircle cx='50' cy='64' r='6' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Crect x='18' y='24' width='64' height='52' rx='6' fill='%23ffffff'/%3E%3Cpath d='M34 24v52M50 24v52M66 24v52' stroke='%23cbd5e1' stroke-width='2'/%3E%3Crect x='28' y='24' width='12' height='30' rx='2' fill='%231e293b'/%3E%3Crect x='44' y='24' width='12' height='30' rx='2' fill='%231e293b'/%3E%3Crect x='60' y='24' width='12' height='30' rx='2' fill='%231e293b'/%3E%3Ccircle cx='50' cy='64' r='6' fill='%23f59e0b'/%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Nunito & Inter for friendly kid-legible UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-grad-start: #0f172a;
+      --bg-grad-end: #1e1b4b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, var(--bg-grad-start) 0%, var(--bg-grad-end) 100%);
+      color: #f8fafc;
+    }
+
+    .font-display {
+      font-family: 'Nunito', 'Inter', sans-serif;
+    }
+
+    /* Piano Keyboard Styling */
+    .piano-wrapper {
+      position: relative;
+      display: flex;
+      width: 100%;
+      height: 100%;
+      background: #0b1120;
+      padding: 8px 8px 10px 8px;
+      border-radius: 18px;
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.6), 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .white-key {
+      position: relative;
+      flex: 1;
+      height: 100%;
+      margin: 0 2px;
+      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 78%, #e2e8f0 100%);
+      border-radius: 0 0 10px 10px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 4px 0 #94a3b8;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 10px;
+      cursor: pointer;
+      transition: transform 0.06s ease, background 0.1s ease, box-shadow 0.06s ease;
+      z-index: 1;
+    }
+
+    .white-key:active,
+    .white-key.is-pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #64748b;
+      background: linear-gradient(180deg, #dbeafe 0%, #bfdbfe 100%);
+    }
+
+    .white-key.is-target {
+      background: linear-gradient(180deg, #fef08a 0%, #facc15 65%, #eab308 100%);
+      box-shadow: 0 4px 0 #a16207, 0 0 18px rgba(250, 204, 21, 0.65);
+      border-color: #ca8a04;
+    }
+
+    .white-key.is-correct {
+      background: linear-gradient(180deg, #86efac 0%, #22c55e 100%);
+      box-shadow: 0 1px 0 #15803d, 0 0 20px rgba(34, 197, 94, 0.75);
+      transform: translateY(3px);
+    }
+
+    .white-key.is-wrong {
+      background: linear-gradient(180deg, #fca5a5 0%, #ef4444 100%);
+      box-shadow: 0 1px 0 #b91c1c, 0 0 18px rgba(239, 68, 68, 0.75);
+      transform: translateY(3px);
+    }
+
+    .black-key {
+      position: absolute;
+      top: 8px;
+      width: 58%;
+      height: 58%;
+      background: linear-gradient(180deg, #334155 0%, #0f172a 85%, #020617 100%);
+      border-radius: 0 0 8px 8px;
+      border: 1px solid #020617;
+      box-shadow: 0 5px 6px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 8px;
+      cursor: pointer;
+      z-index: 10;
+      transition: transform 0.06s ease, background 0.1s ease;
+    }
+
+    .black-key:active,
+    .black-key.is-pressed {
+      transform: translateY(3px);
+      background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+    }
+
+    .black-key.is-target {
+      background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+      box-shadow: 0 4px 14px rgba(250, 204, 21, 0.75);
+      border-color: #ca8a04;
+    }
+
+    .black-key.is-correct {
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      box-shadow: 0 4px 16px rgba(34, 197, 94, 0.8);
+    }
+
+    .black-key.is-wrong {
+      background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+      box-shadow: 0 4px 16px rgba(239, 68, 68, 0.8);
+    }
+
+    .finger-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background: #4f46e5;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+      border: 2px solid #ffffff;
+      margin-bottom: 4px;
+      animation: bounceSoft 0.9s infinite ease-in-out;
+    }
+
+    .black-key .finger-badge {
+      width: 22px;
+      height: 22px;
+      font-size: 11px;
+      margin-bottom: 3px;
+    }
+
+    @keyframes bounceSoft {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes beatPulse {
+      0% { transform: scale(1); opacity: 0.7; }
+      50% { transform: scale(1.22); opacity: 1; }
+      100% { transform: scale(1); opacity: 0.7; }
+    }
+
+    .beat-active {
+      animation: beatPulse 0.18s ease-out;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.15);
+      height: 8px;
+      border-radius: 9999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #6366f1;
+      border: 2px solid #fff;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .note-pill {
+      transition: all 0.18s ease;
+    }
+    .note-pill.is-current {
+      transform: scale(1.16);
+      background: #facc15;
+      color: #0f172a;
+      border-color: #ffffff;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.65);
+    }
+    .note-pill.is-done {
+      background: #22c55e;
+      color: #052e16;
+      opacity: 0.75;
+    }
+
+    /* Hide scrollbar on horizontal note strip while allowing smooth scroll */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-full overflow-hidden">
+
+  <!-- ===================== START OVERLAY (REQUIRED FOR WEB AUDIO) ===================== -->
+  <div id="startOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
+    <div class="max-w-lg w-full bg-slate-900 border border-indigo-500/40 rounded-3xl p-6 sm:p-8 text-center shadow-2xl">
+      <div class="w-20 h-20 mx-auto mb-4 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/40">
+        <svg class="w-12 h-12 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18V5l12-2v13"></path>
+          <circle cx="6" cy="18" r="3"></circle>
+          <circle cx="18" cy="16" r="3"></circle>
+        </svg>
+      </div>
+      <h1 class="font-display text-3xl sm:text-4xl font-black text-white tracking-tight">Piano Pal</h1>
+      <p class="mt-2 text-slate-300 text-sm sm:text-base">
+        Guided piano lessons, finger numbers, timing coach, and a full 3-level song library with zero-ghost-note microphone detection.
+      </p>
+
+      <div class="mt-6 flex flex-col gap-3">
+        <button id="btnStartMic" class="w-full py-4 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-extrabold text-lg shadow-lg shadow-indigo-600/40 transition flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" x2="12" y1="19" y2="22"></line>
+          </svg>
+          Start Microphone
+        </button>
+
+        <button id="btnStartTouch" class="w-full py-3 px-6 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-200 font-bold text-base border border-slate-700 transition cursor-pointer">
+          Play in Touch / On-Screen Mode
+        </button>
+      </div>
+
+      <p class="mt-4 text-xs text-slate-400">
+        Tip: For best mic accuracy on a tablet, tap the Settings gear after starting and run <strong>Auto-Calibrate Room Noise (3s)</strong>.
+      </p>
+    </div>
+  </div>
+
+  <!-- ===================== TOP HEADER BAR ===================== -->
+  <header class="shrink-0 flex items-center justify-between gap-2 px-3 sm:px-5 py-2 bg-slate-900/80 border-b border-white/10 backdrop-blur-md z-20">
+    <!-- Left: Brand & Wake Lock -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center shadow shrink-0">
+        <span class="text-lg">🎹</span>
+      </div>
+      <div class="hidden sm:block leading-tight">
+        <div class="font-display font-black text-base text-white">Piano Pal</div>
+        <div class="text-[10px] text-indigo-300 font-semibold uppercase tracking-wider">Tablet Coach</div>
+      </div>
+      <!-- Screen Wake Lock Badge -->
+      <div id="wakeBadge" class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="wakeBadgeText">Screen Awake</span>
+      </div>
+    </div>
+
+    <!-- Center: Mode Toggle (Lessons | Songs) -->
+    <div class="flex items-center bg-slate-800/90 p-1 rounded-2xl border border-white/10 shadow-inner">
+      <button id="modeLessonsBtn" class="px-4 py-1.5 rounded-xl text-sm font-extrabold transition cursor-pointer bg-indigo-600 text-white shadow">
+        🎓 Lessons
+      </button>
+      <button id="modeSongsBtn" class="px-4 py-1.5 rounded-xl text-sm font-extrabold transition cursor-pointer text-slate-300 hover:text-white">
+        🎵 Songs
+      </button>
+    </div>
+
+    <!-- Right: Input Mode, Score, Settings Gear -->
+    <div class="flex items-center gap-2">
+      <!-- Live Signal Pill -->
+      <button id="quickMicStatus" title="Toggle Settings" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800 border border-white/10 text-xs font-bold cursor-pointer hover:bg-slate-700 transition">
+        <span id="micDot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+        <span id="micStatusLabel" class="text-slate-200">Touch Mode</span>
+      </button>
+
+      <!-- Score Pill -->
+      <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-black">
+        <span>⭐</span>
+        <span id="scoreValue">0</span>
+      </div>
+
+      <!-- Calibration & Settings Drawer Button -->
+      <button id="btnOpenSettings" aria-label="Microphone Calibration & Settings" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 flex items-center justify-center text-white shadow transition cursor-pointer">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================== MAIN WORKSPACE ===================== -->
+  <main class="flex-1 flex flex-col min-h-0 px-3 sm:px-5 py-2 gap-2">
+
+    <!-- Sub-Navigation: Lesson Stages OR Song Library Picker -->
+    <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 bg-slate-900/60 border border-white/10 rounded-2xl px-3 py-2">
+      <!-- Lessons Controls -->
+      <div id="lessonsBar" class="flex flex-wrap items-center gap-2 w-full justify-between">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button data-stage="0" class="stage-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap cursor-pointer bg-amber-400 text-slate-950 shadow">
+            1. Middle C (1-3)
+          </button>
+          <button data-stage="1" class="stage-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap cursor-pointer bg-slate-800 text-slate-200 hover:bg-slate-700">
+            2. 5-Finger Scale
+          </button>
+          <button data-stage="2" class="stage-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap cursor-pointer bg-slate-800 text-slate-200 hover:bg-slate-700">
+            3. Skipping Notes (C-E-G)
+          </button>
+          <button data-stage="3" class="stage-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap cursor-pointer bg-slate-800 text-slate-200 hover:bg-slate-700">
+            4. Steady Timing
+          </button>
+        </div>
+
+        <!-- Metronome Controls -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btnMetronome" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-800 border border-white/10 text-slate-200 hover:bg-slate-700 cursor-pointer flex items-center gap-1.5">
+            <span id="metroDot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+            Metronome: <span id="metroState">OFF</span>
+          </button>
+          <select id="bpmSelect" class="bg-slate-800 border border-white/15 rounded-xl px-2 py-1.5 text-xs font-bold text-white cursor-pointer">
+            <option value="60">60 BPM</option>
+            <option value="80" selected>80 BPM</option>
+            <option value="100">100 BPM</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Songs Controls (Hidden when in Lessons mode) -->
+      <div id="songsBar" class="hidden flex-wrap items-center gap-2 w-full justify-between">
+        <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+          <select id="levelSelect" class="bg-slate-800 border border-indigo-400/40 rounded-xl px-3 py-1.5 text-xs font-extrabold text-indigo-200 cursor-pointer">
+            <option value="1">Level 1: Starters</option>
+            <option value="2">Level 2: Intermediate</option>
+            <option value="3">Level 3: Pop Hits</option>
+          </select>
+          <select id="songSelect" class="bg-slate-800 border border-white/15 rounded-xl px-3 py-1.5 text-xs font-extrabold text-white flex-1 max-w-xs cursor-pointer">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btnRestart" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 cursor-pointer">
+            ↺ Restart
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Coach Panel: Target Note, Timing Feedback Bar, Right-Hand Finger Guide -->
+    <div class="shrink-0 grid grid-cols-12 gap-2 items-stretch">
+      <!-- Left 8 cols: Current Prompt + Note Queue + Timing Bar -->
+      <div class="col-span-12 md:col-span-8 bg-slate-900/70 border border-white/10 rounded-2xl p-3 flex flex-col justify-between gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div id="promptSubtitle" class="text-[11px] font-bold uppercase tracking-wider text-indigo-300">Stage 1 · Hand Position</div>
+            <div id="promptTitle" class="font-display text-lg sm:text-xl font-black text-white truncate">Find Middle C with your Thumb (1)</div>
+          </div>
+          <!-- Live Timing / Accuracy Feedback Badge -->
+          <div id="feedbackBadge" class="shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-slate-800 text-slate-300 border border-white/10 transition-all">
+            Ready to play!
+          </div>
+        </div>
+
+        <!-- Visual Metronome / Beat Pulse Bar -->
+        <div id="beatBarContainer" class="relative h-3 w-full bg-slate-800 rounded-full overflow-hidden border border-white/10">
+          <!-- Center Target Zone -->
+          <div class="absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-10 bg-emerald-500/30 border-x border-emerald-400/60"></div>
+          <!-- Moving Pulse Dot -->
+          <div id="beatRunner" class="absolute top-0 bottom-0 w-4 rounded-full bg-amber-400 shadow-[0_0_10px_#facc15] transition-none" style="left: 0%;"></div>
+        </div>
+
+        <!-- Upcoming Notes Queue -->
+        <div id="noteQueue" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Right 4 cols: Visual Right-Hand 5-Finger Diagram -->
+      <div class="hidden md:flex col-span-4 bg-slate-900/70 border border-white/10 rounded-2xl p-2.5 flex-col items-center justify-center relative">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-300 mb-1">Right-Hand Finger Guide</div>
+        <svg id="handDiagram" class="w-full h-24 max-w-[230px]" viewBox="0 0 220 110">
+          <!-- Palm -->
+          <path d="M55 102 Q50 62 72 55 L145 55 Q165 62 162 102 Z" fill="#1e293b" stroke="#475569" stroke-width="2.5" />
+          <!-- Finger 1 (Thumb) -->
+          <g id="finger-1" class="transition-all">
+            <rect x="26" y="54" width="22" height="42" rx="11" transform="rotate(-32 37 75)" fill="#334155" stroke="#64748b" stroke-width="2" />
+            <text x="34" y="80" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">1</text>
+          </g>
+          <!-- Finger 2 (Index) -->
+          <g id="finger-2" class="transition-all">
+            <rect x="66" y="16" width="21" height="48" rx="10.5" fill="#334155" stroke="#64748b" stroke-width="2" />
+            <text x="76.5" y="39" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">2</text>
+          </g>
+          <!-- Finger 3 (Middle) -->
+          <g id="finger-3" class="transition-all">
+            <rect x="94" y="6" width="22" height="56" rx="11" fill="#334155" stroke="#64748b" stroke-width="2" />
+            <text x="105" y="31" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">3</text>
+          </g>
+          <!-- Finger 4 (Ring) -->
+          <g id="finger-4" class="transition-all">
+            <rect x="123" y="16" width="21" height="48" rx="10.5" fill="#334155" stroke="#64748b" stroke-width="2" />
+            <text x="133.5" y="39" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">4</text>
+          </g>
+          <!-- Finger 5 (Pinky) -->
+          <g id="finger-5" class="transition-all">
+            <rect x="150" y="30" width="19" height="40" rx="9.5" fill="#334155" stroke="#64748b" stroke-width="2" />
+            <text x="159.5" y="51" text-anchor="middle" fill="#fff" font-size="12" font-weight="900">5</text>
+          </g>
+        </svg>
+        <div id="fingerLabelText" class="text-[11px] font-bold text-amber-300 -mt-1">Finger 1 · Thumb</div>
+      </div>
+    </div>
+
+    <!-- Bottom Flex Area: Responsive Interactive Piano Keyboard -->
+    <div class="flex-1 min-h-[140px] max-h-[320px] w-full">
+      <div id="pianoContainer" class="piano-wrapper">
+        <!-- Keys generated dynamically -->
+      </div>
+    </div>
+  </main>
+
+  <!-- ===================== SETTINGS & CALIBRATION DRAWER ===================== -->
+  <div id="settingsDrawer" class="fixed inset-0 z-40 hidden">
+    <div id="settingsBackdrop" class="absolute inset-0 bg-slate-950/70 backdrop-blur-sm"></div>
+    <div class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-slate-900 border-l border-white/15 shadow-2xl flex flex-col overflow-hidden">
+      <!-- Drawer Header -->
+      <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+        <div>
+          <h2 class="font-display text-xl font-black text-white">Mic Calibration &amp; Settings</h2>
+          <p class="text-xs text-slate-400">Zero ghost-note engine controls</p>
+        </div>
+        <button id="btnCloseSettings" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <!-- Drawer Body -->
+      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <!-- Input Mode Switch -->
+        <div class="bg-slate-800/70 rounded-2xl p-3 border border-white/10">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Input Source</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnInputMic" class="py-2.5 rounded-xl text-sm font-extrabold bg-indigo-600 text-white cursor-pointer">
+              🎤 Live Mic
+            </button>
+            <button id="btnInputTouch" class="py-2.5 rounded-xl text-sm font-extrabold bg-slate-700 text-slate-200 cursor-pointer">
+              👆 Touch Keys
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Audio Signal Meter -->
+        <div class="bg-slate-950/70 rounded-2xl p-4 border border-indigo-500/30 space-y-3">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-indigo-300 uppercase tracking-wider">Live Signal Meter</span>
+            <span id="meterNoteDisplay" class="px-2 py-0.5 rounded-md bg-slate-800 text-amber-300 font-black">Note: --</span>
+          </div>
+
+          <!-- RMS Bar with vertical Noise Gate Marker -->
+          <div class="relative h-6 w-full bg-slate-800 rounded-lg overflow-hidden border border-white/10">
+            <div id="meterBarFill" class="h-full w-0 bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 transition-[width] duration-75"></div>
+            <div id="meterGateLine" class="absolute top-0 bottom-0 w-1 bg-white shadow-[0_0_8px_#fff]" style="left: 18%;"></div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center text-xs">
+            <div class="bg-slate-900 rounded-xl p-2 border border-white/5">
+              <div class="text-slate-400 text-[10px]">RMS Volume</div>
+              <div id="meterRmsText" class="font-black text-white mt-0.5">0.000</div>
+            </div>
+            <div class="bg-slate-900 rounded-xl p-2 border border-white/5">
+              <div class="text-slate-400 text-[10px]">Frequency</div>
+              <div id="meterHzText" class="font-black text-indigo-300 mt-0.5">-- Hz</div>
+            </div>
+            <div class="bg-slate-900 rounded-xl p-2 border border-white/5">
+              <div class="text-slate-400 text-[10px]">Clarity</div>
+              <div id="meterClarityText" class="font-black text-emerald-300 mt-0.5">0%</div>
+            </div>
+          </div>
+
+          <button id="btnAutoCalibrate" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-black text-sm shadow transition cursor-pointer">
+            🤫 Auto-Calibrate Room Noise (3s)
+          </button>
+          <p id="calibrateStatus" class="text-[11px] text-center text-slate-400">
+            Keep the room quiet during calibration to lock out fan hum &amp; hiss.
+          </p>
+        </div>
+
+        <!-- Sliders -->
+        <div class="space-y-4">
+          <!-- Noise Gate Threshold -->
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1.5">
+              <span class="text-slate-200">Noise Gate (Volume Threshold)</span>
+              <span id="valNoiseGate" class="text-amber-300">0.035</span>
+            </div>
+            <input id="sliderNoiseGate" type="range" min="0.005" max="0.200" step="0.001" value="0.035" class="w-full" />
+          </div>
+
+          <!-- Pitch Clarity -->
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1.5">
+              <span class="text-slate-200">Pitch Clarity (Confidence %)</span>
+              <span id="valClarity" class="text-emerald-300">90%</span>
+            </div>
+            <input id="sliderClarity" type="range" min="0.75" max="0.97" step="0.01" value="0.90" class="w-full" />
+          </div>
+
+          <!-- Stability / Debounce Frames -->
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1.5">
+              <span class="text-slate-200">Debounce / Hold Frames</span>
+              <span id="valHoldFrames" class="text-indigo-300">3 frames</span>
+            </div>
+            <input id="sliderHoldFrames" type="range" min="1" max="8" step="1" value="3" class="w-full" />
+          </div>
+
+          <!-- Octave Transpose -->
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1.5">
+              <span class="text-slate-200">Octave / Transpose Offset</span>
+              <span id="valOctave" class="text-white">0</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-oct="-1" class="oct-btn py-2 rounded-xl bg-slate-800 border border-white/10 text-xs font-bold cursor-pointer">-1 Oct</button>
+              <button data-oct="0" class="oct-btn py-2 rounded-xl bg-indigo-600 border border-indigo-400 text-xs font-bold text-white cursor-pointer">0 (Std)</button>
+              <button data-oct="1" class="oct-btn py-2 rounded-xl bg-slate-800 border border-white/10 text-xs font-bold cursor-pointer">+1 Oct</button>
+            </div>
+          </div>
+
+          <!-- Frequency Range Clamp Toggle -->
+          <label class="flex items-center justify-between bg-slate-800/60 p-3 rounded-xl border border-white/10 cursor-pointer">
+            <div>
+              <div class="text-xs font-bold text-white">Expand Frequency Range</div>
+              <div class="text-[10px] text-slate-400">Default 220–1050 Hz (locks out bass rumble)</div>
+            </div>
+            <input id="chkExpandRange" type="checkbox" class="w-5 h-5 accent-indigo-600" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== APPLICATION SCRIPT ===================== -->
+  <script>
+    /*************************************************************************
+     * 1. DATA: LESSONS (4 STAGES) & FULL 3-LEVEL SONG LIBRARY
+     *************************************************************************/
+    const FINGER_NAMES = {
+      1: 'Thumb',
+      2: 'Index',
+      3: 'Middle',
+      4: 'Ring',
+      5: 'Pinky'
+    };
+
+    const LESSONS = [
+      {
+        id: 'stage1',
+        title: 'Stage 1 · Hand Position & Middle C',
+        subtitle: 'Place your Right Hand Thumb (1) on Middle C, Index (2) on D, Middle (3) on E.',
+        notes: [
+          { note: 'C4', finger: 1 }, { note: 'C4', finger: 1 },
+          { note: 'D4', finger: 2 }, { note: 'D4', finger: 2 },
+          { note: 'E4', finger: 3 }, { note: 'D4', finger: 2 },
+          { note: 'C4', finger: 1 }
+        ]
+      },
+      {
+        id: 'stage2',
+        title: 'Stage 2 · Five-Finger Scale (C to G)',
+        subtitle: 'Walk smoothly up and down using fingers 1–2–3–4–5.',
+        notes: [
+          { note: 'C4', finger: 1 }, { note: 'D4', finger: 2 }, { note: 'E4', finger: 3 },
+          { note: 'F4', finger: 4 }, { note: 'G4', finger: 5 }, { note: 'F4', finger: 4 },
+          { note: 'E4', finger: 3 }, { note: 'D4', finger: 2 }, { note: 'C4', finger: 1 }
+        ]
+      },
+      {
+        id: 'stage3',
+        title: 'Stage 3 · Skipping Notes (C–E–G Broken Chord)',
+        subtitle: 'Practice jumping cleanly with fingers 1, 3, and 5.',
+        notes: [
+          { note: 'C4', finger: 1 }, { note: 'E4', finger: 3 }, { note: 'G4', finger: 5 },
+          { note: 'E4', finger: 3 }, { note: 'C4', finger: 1 },
+          { note: 'E4', finger: 3 }, { note: 'G4', finger: 5 }, { note: 'C4', finger: 1 }
+        ]
+      },
+      {
+        id: 'stage4',
+        title: 'Stage 4 · Steady Timing & Rhythm',
+        subtitle: 'Match the green beat zone! Turn Metronome ON for the pulse.',
+        useMetronomeDefault: true,
+        notes: [
+          { note: 'C4', finger: 1 }, { note: 'E4', finger: 3 }, { note: 'D4', finger: 2 }, { note: 'F4', finger: 4 },
+          { note: 'E4', finger: 3 }, { note: 'G4', finger: 5 }, { note: 'E4', finger: 3 }, { note: 'C4', finger: 1 }
+        ]
+      }
+    ];
+
+    const SONG_LIBRARY = {
+      1: [
+        {
+          title: 'Baby Shark',
+          notes: [
+            { note: 'D4', finger: 2 }, { note: 'E4', finger: 3 },
+            { note: 'G4', finger: 5 }, { note: 'G4', finger: 5 }, { note: 'G4', finger: 5 }, { note: 'G4', finger: 5 }, { note: 'G4', finger: 5 }, { note: 'G4', finger: 5 }, { note: 'G4', finger: 5 },
+            { note: 'D4', finger: 2 }, { note: 'E4', finger: 3 }, { note: 'G4', finger: 5 }, { note: 'G4', finger: 5 }, { note: 'G4', finger: 5 },
+            { note: 'G4', finger: 5 }, { note: 'G4', finger: 5 }, { note: 'F#4', finger: 4 }
+          ]
+        },
+        {
+          title: 'Hot Cross Buns',
+          notes: [
+            { note: 'E4', finger: 3 }, { note: 'D4', finger: 2 }, { note: 'C4', finger: 1 },
+            { note: 'E4', finger: 3 }, { note: 'D4', finger: 2 }, { note: 'C4', finger: 1 },
+            { note: 'C4', finger: 1 }, { note: 'C4', finger: 1 }, { note: 'C4', finger: 1 }, { note: 'C4', finger: 1 },
+            { note: 'D4', finger: 2 }, { note: 'D4', finger: 2 }, { note: 'D4', finger: 2 }, { note: 'D4', finger: 2 },
+            { note: 'E4', finger: 3 }, { note: 'D4', finger: 2 }, { note: 'C4', finger: 1 }
+          ]
+        },
+        {
+          title: 'Mary Had a Little Lamb',
+          notes: [
+            { note: 'E4', finger: 3 }, { note: 'D4', finger: 2 }, { note: 'C4', finger: 1 }, { note: 'D4', finger: 2 },
+            { note: 'E4', finger: 3 }, { note: 'E4', finger: 3 }, { note: 'E4', finger: 3 },
+            { note: 'D4', finger: 2 }, { note: 'D4', finger: 2 }, { note: 'D4', finger: 2 },
+            { note: 'E4', finger: 3 }, { note: 'G4', finger: 5 }, { note: 'G4', finger: 5 },
+            { note: 'E4', finger: 3 }, { note: 'D4', finger: 2 }, { note: 'C4', finger: 1 }, { note: 'D4', finger: 2 },
+            { note: 'E4', finger: 3 }, { note: 'E4', finger: 3 }, { note: 'E4', finger: 3 }, { note: 'C4', finger: 1 }
+          ]
+        },
+        {
+          title: 'Twinkle Twinkle',
+          notes: [
+            { note: 'C4', finger: 1 }, { note: 'C4', finger: 1 }, { note: 'G4', finger: 5 }, { note: 'G4', finger: 5 },
+            { note: 'A4', finger: 5 }, { note: 'A4', finger: 5 }, { note: 'G4', finger: 4 },
+            { note: 'F4', finger: 4 }, { note: 'F4', finger: 4 }, { note: 'E4', finger: 3 }, { note: 'E4', finger: 3 },
+            { note: 'D4', finger: 2 }, { note: 'D4', finger: 2 }, { note: 'C4', finger: 1 }
+          ]
+        },
+        {
+          title: 'Happy Birthday',
+          notes: [
+            { note: 'C4', finger: 1 }, { note: 'C4', finger: 1 }, { note: 'D4', finger: 2 }, { note: 'C4', finger: 1 },
+            { note: 'F4', finger: 4 }, { note: 'E4', finger: 3 },
+            { note: 'C4', finger: 1 }, { note: 'C4', finger: 1 }, { note: 'D4', finger: 2 }, { note: 'C4', finger: 1 },
+            { note: 'G4', finger: 5 }, { note: 'F4', finger: 4 }
+          ]
+        }
+      ],
+      2: [
+        {
+          title: 'Chopsticks',
+          notes: [
+            { note: 'F4', finger: 2 }, { note: 'G4', finger: 3 }, { note: 'F4', finger: 2 }, { note: 'G4', finger: 3 },
+            { note: 'E4', finger: 1 }, { note: 'G4', finger: 3 }, { note: 'E4', finger: 1 }, { note: 'G4', finger: 3 },
+            { note: 'D4', finger: 1 }, { note: 'B4', finger: 4 }, { note: 'C4', finger: 1 }, { note: 'C5', finger: 5 }
+          ]
+        },
+        {
+          title: 'Old MacDonald',
+          notes: [
+            { note: 'C4', finger: 1 }, { note: 'C4', finger: 1 }, { note: 'C4', finger: 1 }, { note: 'G4', finger: 5 },
+            { note: 'A4', finger: 5 }, { note: 'A4', finger: 5 }, { note: 'G4', finger: 4 },
+            { note: 'E4', finger: 3 }, { note: 'E4', finger: 3 }, { note: 'D4', finger: 2 }, { note: 'D4', finger: 2 },
+            { note: 'C4', finger: 1 }
+          ]
+        },
+        {
+          title: 'Jingle Bells',
+          notes: [
+            { note: 'E4', finger: 3 }, { note: 'E4', finger: 3 }, { note: 'E4', finger: 3 },
+            { note: 'E4', finger: 3 }, { note: 'E4', finger: 3 }, { note: 'E4', finger: 3 },
+            { note: 'E4', finger: 3 }, { note: 'G4', finger: 5 }, { note: 'C4', finger: 1 }, { note: 'D4', finger: 2 }, { note: 'E4', finger: 3 },
+            { note: 'F4', finger: 4 }, { note: 'F4', finger: 4 }, { note: 'F4', finger: 4 }, { note: 'F4', finger: 4 },
+            { note: 'F4', finger: 4 }, { note: 'E4', finger: 3 }, { note: 'E4', finger: 3 }, { note: 'E4', finger: 3 },
+            { note: 'E4', finger: 3 }, { note: 'D4', finger: 2 }, { note: 'D4', finger: 2 }, { note: 'E4', finger: 3 }, { note: 'D4', finger: 2 }, { note: 'G4', finger: 5 }
+          ]
+        },
+        {
+          title: 'Ode to Joy',
+          notes: [
+            { note: 'E4', finger: 3 }, { note: 'E4', finger: 3 }, { note: 'F4', finger: 4 }, { note: 'G4', finger: 5 },
+            { note: 'G4', finger: 5 }, { note: 'F4', finger: 4 }, { note: 'E4', finger: 3 }, { note: 'D4', finger: 2 },
+            { note: 'C4', finger: 1 }, { note: 'C4', finger: 1 }, { note: 'D4', finger: 2 }, { note: 'E4', finger: 3 },
+            { note: 'E4', finger: 3 }, { note: 'D4', finger: 2 }, { note: 'D4', finger: 2 }
+          ]
+        },
+        {
+          title: "If You're Happy and You Know It",
+          notes: [
+            { note: 'C4', finger: 1 }, { note: 'C4', finger: 1 }, { note: 'F4', finger: 4 }, { note: 'F4', finger: 4 },
+            { note: 'F4', finger: 4 }, { note: 'F4', finger: 4 }, { note: 'F4', finger: 4 }, { note: 'F4', finger: 4 },
+            { note: 'E4', finger: 3 }, { note: 'F4', finger: 4 }, { note: 'G4', finger: 5 }
+          ]
+        }
+      ],
+      3: [
+        {
+          title: 'Pop Dance Hook',
+          notes: [
+            { note: 'C4', finger: 1 }, { note: 'E4', finger: 3 }, { note: 'G4', finger: 4 }, { note: 'A#4', finger: 5 },
+            { note: 'G4', finger: 4 }, { note: 'E4', finger: 3 }, { note: 'F4', finger: 2 }, { note: 'G#4', finger: 4 },
+            { note: 'C5', finger: 5 }
+          ]
+        },
+        {
+          title: 'Sunny Pop Chorus',
+          notes: [
+            { note: 'D4', finger: 1 }, { note: 'F#4', finger: 2 }, { note: 'A4', finger: 4 }, { note: 'D5', finger: 5 },
+            { note: 'B4', finger: 4 }, { note: 'G4', finger: 2 }, { note: 'A4', finger: 3 }, { note: 'F#4', finger: 2 }, { note: 'D4', finger: 1 }
+          ]
+        },
+        {
+          title: "Can't Stop the Groove",
+          notes: [
+            { note: 'C4', finger: 1 }, { note: 'D#4', finger: 2 }, { note: 'F4', finger: 3 }, { note: 'F#4', finger: 4 },
+            { note: 'G4', finger: 5 }, { note: 'F4', finger: 3 }, { note: 'D#4', finger: 2 }, { note: 'C4', finger: 1 }
+          ]
+        },
+        {
+          title: 'Superstar Anthem',
+          notes: [
+            { note: 'E4', finger: 1 }, { note: 'G#4', finger: 2 }, { note: 'B4', finger: 4 }, { note: 'E5', finger: 5 },
+            { note: 'C#5', finger: 4 }, { note: 'A4', finger: 2 }, { note: 'B4', finger: 3 }, { note: 'G#4', finger: 2 }, { note: 'E4', finger: 1 }
+          ]
+        }
+      ]
+    };
+
+    // Full playable keyboard range C4 to E5 (with black keys)
+    const KEYBOARD_LAYOUT = [
+      { note: 'C4', isBlack: false, label: 'C' },
+      { note: 'C#4', isBlack: true, label: 'C#' },
+      { note: 'D4', isBlack: false, label: 'D' },
+      { note: 'D#4', isBlack: true, label: 'D#' },
+      { note: 'E4', isBlack: false, label: 'E' },
+      { note: 'F4', isBlack: false, label: 'F' },
+      { note: 'F#4', isBlack: true, label: 'F#' },
+      { note: 'G4', isBlack: false, label: 'G' },
+      { note: 'G#4', isBlack: true, label: 'G#' },
+      { note: 'A4', isBlack: false, label: 'A' },
+      { note: 'A#4', isBlack: true, label: 'A#' },
+      { note: 'B4', isBlack: false, label: 'B' },
+      { note: 'C5', isBlack: false, label: 'C' },
+      { note: 'C#5', isBlack: true, label: 'C#' },
+      { note: 'D5', isBlack: false, label: 'D' },
+      { note: 'D#5', isBlack: true, label: 'D#' },
+      { note: 'E5', isBlack: false, label: 'E' }
+    ];
+
+    const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+    /*************************************************************************
+     * 2. STATE & CONFIGURATION
+     *************************************************************************/
+    const state = {
+      mode: 'lessons', // 'lessons' | 'songs'
+      inputMode: 'touch', // 'mic' | 'touch'
+      stageIndex: 0,
+      songLevel: 1,
+      songIndex: 0,
+      stepIndex: 0,
+      score: 0,
+
+      // Audio detection tuning
+      noiseGate: 0.035,
+      clarityThreshold: 0.90,
+      holdFrames: 3,
+      octaveOffset: 0,
+      expandRange: false,
+      cooldownMs: 320,
+
+      // Debounce & anti-ghost tracking
+      candidateNote: null,
+      candidateCount: 0,
+      lastTriggeredNote: null,
+      lastTriggeredTime: 0,
+
+      // Calibration
+      isCalibrating: false,
+      calibSamples: [],
+
+      // Metronome
+      metroOn: false,
+      bpm: 80,
+      lastBeatTime: 0,
+      beatProgress: 0 // 0 to 1
+    };
+
+    let audioCtx = null;
+    let analyser = null;
+    let micStream = null;
+    let audioBuffer = null;
+    let rafId = null;
+    let wakeLock = null;
+
+    /*************************************************************************
+     * 3. SCREEN WAKE LOCK (KEEPS TABLET AWAKE)
+     *************************************************************************/
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          document.getElementById('wakeBadgeText').textContent = 'Screen Awake';
+          wakeLock.addEventListener('release', () => {
+            document.getElementById('wakeBadgeText').textContent = 'Awake Paused';
+          });
+        }
+      } catch (err) {
+        // Gracefully ignore if browser blocks wake lock
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        requestWakeLock();
+      }
+    });
+
+    /*************************************************************************
+     * 4. SIMPLE SYNTH FOR TOUCH MODE & METRONOME TICK
+     *************************************************************************/
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function noteToFreq(noteStr) {
+      const match = /^([A-G]#?)(\d)$/.exec(noteStr);
+      if (!match) return 440;
+      const semitone = NOTE_NAMES.indexOf(match[1]);
+      const octave = parseInt(match[2], 10);
+      const midi = (octave + 1) * 12 + semitone;
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function playSynthNote(noteStr) {
+      try {
+        ensureAudioContext();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(noteToFreq(noteStr), audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.28, audioCtx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.48);
+      } catch (e) {}
+    }
+
+    function playMetronomeClick() {
+      if (!audioCtx || !state.metroOn) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(980, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.05);
+      } catch (e) {}
+    }
+
+    /*************************************************************************
+     * 5. ZERO-GHOST-NOTE AUTOCORRELATION (NSDF) PITCH DETECTOR
+     *************************************************************************/
+    async function startMicrophone() {
+      try {
+        ensureAudioContext();
+        if (micStream) {
+          micStream.getTracks().forEach(t => t.stop());
+        }
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          }
+        });
+        const source = audioCtx.createMediaStreamSource(micStream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        audioBuffer = new Float32Array(analyser.fftSize);
+        source.connect(analyser);
+
+        state.inputMode = 'mic';
+        updateMicStatusUI();
+      } catch (err) {
+        console.warn('Microphone access denied or unavailable:', err);
+        state.inputMode = 'touch';
+        updateMicStatusUI();
+        setFeedback('Mic unavailable — Touch Mode active', 'warn');
+      }
+    }
+
+    /**
+     * Computes RMS volume + Normalized Square Difference Function (NSDF)
+     * pitch & clarity score. Rejects hiss/fan noise cleanly.
+     */
+    function detectPitchNSDF(buf, sampleRate) {
+      const n = buf.length;
+      let rmsSum = 0;
+      for (let i = 0; i < n; i++) {
+        rmsSum += buf[i] * buf[i];
+      }
+      const rms = Math.sqrt(rmsSum / n);
+
+      // Fast exit if below Noise Gate
+      if (rms < state.noiseGate) {
+        return { rms, freq: -1, clarity: 0 };
+      }
+
+      const minFreq = state.expandRange ? 130 : 220;
+      const maxFreq = state.expandRange ? 2093 : 1050;
+      const minLag = Math.floor(sampleRate / maxFreq);
+      const maxLag = Math.min(Math.floor(sampleRate / minFreq), Math.floor(n / 2));
+
+      let bestLag = -1;
+      let bestClarity = 0;
+
+      for (let lag = minLag; lag <= maxLag; lag++) {
+        let acf = 0;
+        let divisor = 0;
+        for (let i = 0; i < n - lag; i++) {
+          const x = buf[i];
+          const y = buf[i + lag];
+          acf += x * y;
+          divisor += x * x + y * y;
+        }
+        const nsdf = divisor > 0 ? (2 * acf) / divisor : 0;
+        if (nsdf > bestClarity) {
+          bestClarity = nsdf;
+          bestLag = lag;
+        }
+      }
+
+      if (bestLag === -1 || bestClarity < 0.5) {
+        return { rms, freq: -1, clarity: bestClarity };
+      }
+
+      const freq = sampleRate / bestLag;
+      return { rms, freq, clarity: bestClarity };
+    }
+
+    function freqToNoteName(freq) {
+      const midiNum = Math.round(12 * Math.log2(freq / 440) + 69) + (state.octaveOffset * 12);
+      const name = NOTE_NAMES[((midiNum % 12) + 12) % 12];
+      const octave = Math.floor(midiNum / 12) - 1;
+      return `${name}${octave}`;
+    }
+
+    /*************************************************************************
+     * 6. KEYBOARD RENDERING & VISUAL GUIDANCE
+     *************************************************************************/
+    function buildPiano() {
+      const container = document.getElementById('pianoContainer');
+      container.innerHTML = '';
+
+      const whiteKeys = KEYBOARD_LAYOUT.filter(k => !k.isBlack);
+      const whiteCount = whiteKeys.length;
+      let whiteIdx = 0;
+
+      whiteKeys.forEach((k) => {
+        const el = document.createElement('div');
+        el.className = 'white-key';
+        el.dataset.note = k.note;
+        el.innerHTML = `<span class="text-xs sm:text-sm font-black text-slate-600 pointer-events-none">${k.label}</span>`;
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          el.classList.add('is-pressed');
+          playSynthNote(k.note);
+          handleNoteInput(k.note);
+        });
+        const release = () => el.classList.remove('is-pressed');
+        el.addEventListener('pointerup', release);
+        el.addEventListener('pointerleave', release);
+        el.addEventListener('pointercancel', release);
+        container.appendChild(el);
+        whiteIdx++;
+      });
+
+      // Place black keys cleanly over the gaps between white keys
+      let currentWhite = 0;
+      for (let i = 0; i < KEYBOARD_LAYOUT.length; i++) {
+        const k = KEYBOARD_LAYOUT[i];
+        if (!k.isBlack) {
+          currentWhite++;
+        } else {
+          const el = document.createElement('div');
+          el.className = 'black-key';
+          el.dataset.note = k.note;
+          const whiteWidthPct = 100 / whiteCount;
+          el.style.width = `${whiteWidthPct * 0.62}%`;
+          el.style.left = `calc(${currentWhite * whiteWidthPct}% - ${whiteWidthPct * 0.31}%)`;
+          el.innerHTML = `<span class="text-[10px] font-bold text-slate-300 pointer-events-none">${k.label}</span>`;
+          el.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            el.classList.add('is-pressed');
+            playSynthNote(k.note);
+            handleNoteInput(k.note);
+          });
+          const release = () => el.classList.remove('is-pressed');
+          el.addEventListener('pointerup', release);
+          el.addEventListener('pointerleave', release);
+          el.addEventListener('pointercancel', release);
+          container.appendChild(el);
+        }
+      }
+    }
+
+    function getCurrentSequence() {
+      if (state.mode === 'lessons') {
+        return LESSONS[state.stageIndex];
+      }
+      return SONG_LIBRARY[state.songLevel][state.songIndex];
+    }
+
+    function renderTargetState() {
+      const seq = getCurrentSequence();
+      const targetObj = seq.notes[state.stepIndex] || seq.notes[0];
+
+      // Titles
+      if (state.mode === 'lessons') {
+        document.getElementById('promptSubtitle').textContent = seq.title;
+        document.getElementById('promptTitle').textContent = `Press ${targetObj.note} with Finger ${targetObj.finger} (${FINGER_NAMES[targetObj.finger] || 'Hand'})`;
+      } else {
+        document.getElementById('promptSubtitle').textContent = `Level ${state.songLevel} · ${seq.title}`;
+        document.getElementById('promptTitle').textContent = `Play ${targetObj.note} (${state.stepIndex + 1} / ${seq.notes.length})`;
+      }
+
+      // Highlight piano target key + Finger badge
+      document.querySelectorAll('.white-key, .black-key').forEach(el => {
+        el.classList.remove('is-target');
+        const oldBadge = el.querySelector('.finger-badge');
+        if (oldBadge) oldBadge.remove();
+
+        if (el.dataset.note === targetObj.note) {
+          el.classList.add('is-target');
+          if (targetObj.finger) {
+            const badge = document.createElement('div');
+            badge.className = 'finger-badge';
+            badge.textContent = targetObj.finger;
+            el.prepend(badge);
+          }
+        }
+      });
+
+      // Highlight SVG Hand Diagram finger
+      for (let f = 1; f <= 5; f++) {
+        const g = document.getElementById(`finger-${f}`);
+        if (!g) continue;
+        const rect = g.querySelector('rect');
+        if (f === targetObj.finger) {
+          rect.setAttribute('fill', '#facc15');
+          rect.setAttribute('stroke', '#ffffff');
+          g.querySelector('text').setAttribute('fill', '#0f172a');
+        } else {
+          rect.setAttribute('fill', '#334155');
+          rect.setAttribute('stroke', '#64748b');
+          g.querySelector('text').setAttribute('fill', '#ffffff');
+        }
+      }
+      document.getElementById('fingerLabelText').textContent = targetObj.finger
+        ? `Finger ${targetObj.finger} · ${FINGER_NAMES[targetObj.finger]}`
+        : 'Follow along!';
+
+      // Note queue pills
+      const queue = document.getElementById('noteQueue');
+      queue.innerHTML = '';
+      seq.notes.forEach((n, idx) => {
+        const pill = document.createElement('div');
+        pill.className = 'note-pill shrink-0 px-3 py-1 rounded-xl border text-xs font-black flex items-center gap-1';
+        if (idx < state.stepIndex) {
+          pill.classList.add('is-done', 'border-emerald-400');
+        } else if (idx === state.stepIndex) {
+          pill.classList.add('is-current');
+        } else {
+          pill.classList.add('bg-slate-800', 'text-slate-300', 'border-white/10');
+        }
+        pill.innerHTML = `<span>${n.note.replace(/[0-9]/g, '')}</span><span class="opacity-70 text-[10px]">(${n.finger})</span>`;
+        queue.appendChild(pill);
+      });
+    }
+
+    function flashKey(noteName, cls) {
+      const el = document.querySelector(`[data-note="${noteName}"]`);
+      if (!el) return;
+      el.classList.add(cls);
+      setTimeout(() => el.classList.remove(cls), 260);
+    }
+
+    function setFeedback(text, type) {
+      const badge = document.getElementById('feedbackBadge');
+      badge.textContent = text;
+      badge.className = 'shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black border transition-all ';
+      if (type === 'good') {
+        badge.className += 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50';
+      } else if (type === 'warn') {
+        badge.className += 'bg-amber-500/20 text-amber-300 border-amber-400/50';
+      } else if (type === 'bad') {
+        badge.className += 'bg-rose-500/20 text-rose-300 border-rose-400/50';
+      } else {
+        badge.className += 'bg-slate-800 text-slate-300 border-white/10';
+      }
+    }
+
+    function handleNoteInput(noteStr) {
+      const seq = getCurrentSequence();
+      const targetObj = seq.notes[state.stepIndex];
+      if (!targetObj) return;
+
+      if (noteStr === targetObj.note) {
+        flashKey(noteStr, 'is-correct');
+        state.score += 10;
+        document.getElementById('scoreValue').textContent = state.score;
+
+        // Evaluate timing if Metronome is active
+        if (state.metroOn) {
+          const distFromCenter = state.beatProgress - 0.5;
+          if (Math.abs(distFromCenter) <= 0.16) {
+            setFeedback('On Time! ✨', 'good');
+          } else if (distFromCenter < 0) {
+            setFeedback('A Bit Early!', 'warn');
+          } else {
+            setFeedback('A Bit Late!', 'warn');
+          }
+        } else {
+          setFeedback('Great Job! ⭐', 'good');
+        }
+
+        state.stepIndex++;
+        if (state.stepIndex >= seq.notes.length) {
+          state.stepIndex = 0;
+          setFeedback('Complete! 🎉 Replay!', 'good');
+        }
+        renderTargetState();
+      } else {
+        flashKey(noteStr, 'is-wrong');
+        setFeedback(`Wrong Key (${noteStr})`, 'bad');
+      }
+    }
+
+    /*************************************************************************
+     * 7. MAIN ANIMATION LOOP (MIC DETECTION + METRONOME RUNNER)
+     *************************************************************************/
+    function loop(now) {
+      // Update Metronome visual bar
+      if (state.metroOn) {
+        const beatIntervalMs = (60 / state.bpm) * 1000;
+        if (!state.lastBeatTime) state.lastBeatTime = now;
+        const elapsed = now - state.lastBeatTime;
+        if (elapsed >= beatIntervalMs) {
+          state.lastBeatTime = now;
+          playMetronomeClick();
+        }
+        state.beatProgress = Math.min(1, elapsed / beatIntervalMs);
+        document.getElementById('beatRunner').style.left = `calc(${state.beatProgress * 100}% - 8px)`;
+      }
+
+      // Live Mic Processing
+      if (state.inputMode === 'mic' && analyser && audioBuffer) {
+        analyser.getFloatTimeDomainData(audioBuffer);
+        const { rms, freq, clarity } = detectPitchNSDF(audioBuffer, audioCtx.sampleRate);
+
+        // Update live calibration meter UI
+        const pct = Math.min(100, (rms / 0.20) * 100);
+        document.getElementById('meterBarFill').style.width = `${pct}%`;
+        document.getElementById('meterRmsText').textContent = rms.toFixed(3);
+        document.getElementById('meterClarityText').textContent = `${Math.round(clarity * 100)}%`;
+        document.getElementById('meterHzText').textContent = freq > 0 ? `${Math.round(freq)} Hz` : '-- Hz';
+
+        // Room noise auto-calibration sampling
+        if (state.isCalibrating) {
+          state.calibSamples.push(rms);
+        } else if (freq > 0 && clarity >= state.clarityThreshold) {
+          const detected = freqToNoteName(freq);
+          document.getElementById('meterNoteDisplay').textContent = `Note: ${detected}`;
+
+          if (detected === state.candidateNote) {
+            state.candidateCount++;
+          } else {
+            state.candidateNote = detected;
+            state.candidateCount = 1;
+          }
+
+          if (state.candidateCount >= state.holdFrames) {
+            const elapsedSinceTrigger = now - state.lastTriggeredTime;
+            if (detected !== state.lastTriggeredNote || elapsedSinceTrigger > state.cooldownMs) {
+              state.lastTriggeredNote = detected;
+              state.lastTriggeredTime = now;
+              handleNoteInput(detected);
+            }
+          }
+        } else {
+          state.candidateCount = 0;
+          state.candidateNote = null;
+          document.getElementById('meterNoteDisplay').textContent = 'Note: --';
+        }
+      }
+
+      rafId = requestAnimationFrame(loop);
+    }
+
+    /*************************************************************************
+     * 8. UI WIRING & EVENT LISTENERS
+     *************************************************************************/
+    function updateMicStatusUI() {
+      const dot = document.getElementById('micDot');
+      const label = document.getElementById('micStatusLabel');
+      const btnMic = document.getElementById('btnInputMic');
+      const btnTouch = document.getElementById('btnInputTouch');
+
+      if (state.inputMode === 'mic') {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+        label.textContent = 'Live Mic';
+        btnMic.className = 'py-2.5 rounded-xl text-sm font-extrabold bg-indigo-600 text-white cursor-pointer';
+        btnTouch.className = 'py-2.5 rounded-xl text-sm font-extrabold bg-slate-700 text-slate-200 cursor-pointer';
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+        label.textContent = 'Touch Mode';
+        btnTouch.className = 'py-2.5 rounded-xl text-sm font-extrabold bg-indigo-600 text-white cursor-pointer';
+        btnMic.className = 'py-2.5 rounded-xl text-sm font-extrabold bg-slate-700 text-slate-200 cursor-pointer';
+      }
+    }
+
+    function populateSongDropdown() {
+      const select = document.getElementById('songSelect');
+      select.innerHTML = '';
+      SONG_LIBRARY[state.songLevel].forEach((s, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = s.title;
+        select.appendChild(opt);
+      });
+    }
+
+    function init() {
+      buildPiano();
+      populateSongDropdown();
+      renderTargetState();
+
+      // Update gate line marker
+      document.getElementById('meterGateLine').style.left = `${(state.noiseGate / 0.20) * 100}%`;
+
+      // Start Overlay CTAs
+      document.getElementById('btnStartMic').addEventListener('click', async () => {
+        await requestWakeLock();
+        await startMicrophone();
+        document.getElementById('startOverlay').classList.add('hidden');
+      });
+
+      document.getElementById('btnStartTouch').addEventListener('click', async () => {
+        await requestWakeLock();
+        ensureAudioContext();
+        state.inputMode = 'touch';
+        updateMicStatusUI();
+        document.getElementById('startOverlay').classList.add('hidden');
+      });
+
+      // Mode Toggle
+      document.getElementById('modeLessonsBtn').addEventListener('click', () => {
+        state.mode = 'lessons';
+        state.stepIndex = 0;
+        document.getElementById('modeLessonsBtn').className = 'px-4 py-1.5 rounded-xl text-sm font-extrabold transition cursor-pointer bg-indigo-600 text-white shadow';
+        document.getElementById('modeSongsBtn').className = 'px-4 py-1.5 rounded-xl text-sm font-extrabold transition cursor-pointer text-slate-300 hover:text-white';
+        document.getElementById('lessonsBar').classList.remove('hidden');
+        document.getElementById('songsBar').classList.add('hidden');
+        renderTargetState();
+      });
+
+      document.getElementById('modeSongsBtn').addEventListener('click', () => {
+        state.mode = 'songs';
+        state.stepIndex = 0;
+        document.getElementById('modeSongsBtn').className = 'px-4 py-1.5 rounded-xl text-sm font-extrabold transition cursor-pointer bg-indigo-600 text-white shadow';
+        document.getElementById('modeLessonsBtn').className = 'px-4 py-1.5 rounded-xl text-sm font-extrabold transition cursor-pointer text-slate-300 hover:text-white';
+        document.getElementById('lessonsBar').classList.add('hidden');
+        document.getElementById('songsBar').classList.remove('hidden');
+        document.getElementById('songsBar').classList.add('flex');
+        renderTargetState();
+      });
+
+      // Lesson Stages
+      document.querySelectorAll('.stage-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.stageIndex = parseInt(btn.dataset.stage, 10);
+          state.stepIndex = 0;
+          document.querySelectorAll('.stage-btn').forEach(b => {
+            b.className = 'stage-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap cursor-pointer bg-slate-800 text-slate-200 hover:bg-slate-700';
+          });
+          btn.className = 'stage-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap cursor-pointer bg-amber-400 text-slate-950 shadow';
+
+          if (LESSONS[state.stageIndex].useMetronomeDefault && !state.metroOn) {
+            state.metroOn = true;
+            document.getElementById('metroState').textContent = 'ON';
+            document.getElementById('metroDot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+          }
+          renderTargetState();
+        });
+      });
+
+      // Songs dropdowns
+      document.getElementById('levelSelect').addEventListener('change', (e) => {
+        state.songLevel = parseInt(e.target.value, 10);
+        state.songIndex = 0;
+        state.stepIndex = 0;
+        populateSongDropdown();
+        renderTargetState();
+      });
+      document.getElementById('songSelect').addEventListener('change', (e) => {
+        state.songIndex = parseInt(e.target.value, 10);
+        state.stepIndex = 0;
+        renderTargetState();
+      });
+      document.getElementById('btnRestart').addEventListener('click', () => {
+        state.stepIndex = 0;
+        renderTargetState();
+        setFeedback('Restarted!', 'info');
+      });
+
+      // Metronome
+      document.getElementById('btnMetronome').addEventListener('click', () => {
+        ensureAudioContext();
+        state.metroOn = !state.metroOn;
+        document.getElementById('metroState').textContent = state.metroOn ? 'ON' : 'OFF';
+        document.getElementById('metroDot').className = state.metroOn
+          ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse'
+          : 'w-2.5 h-2.5 rounded-full bg-slate-500';
+      });
+      document.getElementById('bpmSelect').addEventListener('change', (e) => {
+        state.bpm = parseInt(e.target.value, 10);
+      });
+
+      // Settings Drawer open/close
+      const drawer = document.getElementById('settingsDrawer');
+      const openDrawer = () => drawer.classList.remove('hidden');
+      const closeDrawer = () => drawer.classList.add('hidden');
+      document.getElementById('btnOpenSettings').addEventListener('click', openDrawer);
+      document.getElementById('quickMicStatus').addEventListener('click', openDrawer);
+      document.getElementById('btnCloseSettings').addEventListener('click', closeDrawer);
+      document.getElementById('settingsBackdrop').addEventListener('click', closeDrawer);
+
+      document.getElementById('btnInputMic').addEventListener('click', () => startMicrophone());
+      document.getElementById('btnInputTouch').addEventListener('click', () => {
+        state.inputMode = 'touch';
+        updateMicStatusUI();
+      });
+
+      // Sliders
+      document.getElementById('sliderNoiseGate').addEventListener('input', (e) => {
+        state.noiseGate = parseFloat(e.target.value);
+        document.getElementById('valNoiseGate').textContent = state.noiseGate.toFixed(3);
+        document.getElementById('meterGateLine').style.left = `${(state.noiseGate / 0.20) * 100}%`;
+      });
+      document.getElementById('sliderClarity').addEventListener('input', (e) => {
+        state.clarityThreshold = parseFloat(e.target.value);
+        document.getElementById('valClarity').textContent = `${Math.round(state.clarityThreshold * 100)}%`;
+      });
+      document.getElementById('sliderHoldFrames').addEventListener('input', (e) => {
+        state.holdFrames = parseInt(e.target.value, 10);
+        document.getElementById('valHoldFrames').textContent = `${state.holdFrames} frames`;
+      });
+      document.getElementById('chkExpandRange').addEventListener('change', (e) => {
+        state.expandRange = e.target.checked;
+      });
+
+      // Octave transpose buttons
+      document.querySelectorAll('.oct-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.octaveOffset = parseInt(btn.dataset.oct, 10);
+          document.getElementById('valOctave').textContent = state.octaveOffset > 0 ? `+${state.octaveOffset}` : state.octaveOffset;
+          document.querySelectorAll('.oct-btn').forEach(b => {
+            b.className = 'oct-btn py-2 rounded-xl bg-slate-800 border border-white/10 text-xs font-bold cursor-pointer';
+          });
+          btn.className = 'oct-btn py-2 rounded-xl bg-indigo-600 border border-indigo-400 text-xs font-bold text-white cursor-pointer';
+        });
+      });
+
+      // Auto-Calibrate Room Noise (3 seconds)
+      document.getElementById('btnAutoCalibrate').addEventListener('click', async () => {
+        if (state.inputMode !== 'mic') {
+          await startMicrophone();
+        }
+        state.isCalibrating = true;
+        state.calibSamples = [];
+        const status = document.getElementById('calibrateStatus');
+        status.textContent = 'Listening to room silence... (3s)';
+        setTimeout(() => {
+          state.isCalibrating = false;
+          if (state.calibSamples.length > 0) {
+            const peakNoise = Math.max(...state.calibSamples);
+            const newGate = Math.min(0.18, Math.max(0.015, peakNoise * 1.45 + 0.008));
+            state.noiseGate = newGate;
+            document.getElementById('sliderNoiseGate').value = newGate.toFixed(3);
+            document.getElementById('valNoiseGate').textContent = newGate.toFixed(3);
+            document.getElementById('meterGateLine').style.left = `${(newGate / 0.20) * 100}%`;
+            status.textContent = `Done! Peak room noise ${peakNoise.toFixed(3)} → Gate set to ${newGate.toFixed(3)}.`;
+          } else {
+            status.textContent = 'No microphone samples captured.';
+          }
+        }, 3000);
+      });
+
+      // Start main loop
+      rafId = requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('load', init);
+  </script>
+</body>
+</html>
