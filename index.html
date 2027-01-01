@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Piano Pal" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Piano Pal</title>
+
+  <!-- Inline Web App Manifest for Standalone Mode (No Address Bar on Add to Home Screen) -->
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Piano%20Pal%22%2C%22short_name%22%3A%22Piano%20Pal%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%234f46e5%22%2C%22orientation%22%3A%22portrait%22%7D" />
+
+  <!-- Custom SVG Favicon & Apple Touch Icon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Crect x='18' y='24' width='64' height='52' rx='6' fill='%23ffffff'/%3E%3Cpath d='M34 24v52M50 24v52M66 24v52' stroke='%23cbd5e1' stroke-width='2'/%3E%3Crect x='28' y='24' width='12' height='30' rx='2' fill='%231e293b'/%3E%3Crect x='44' y='24' width='12' height='30' rx='2' fill='%231e293b'/%3E%3Crect x='60' y='24' width='12' height='30' rx='2' fill='%231e293b'/%3E%3Ccircle cx='50' cy='64' r='6' fill='%23f59e0b'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Crect x='18' y='24' width='64' height='52' rx='6' fill='%23ffffff'/%3E%3Cpath d='M34 24v52M50 24v52M66 24v52' stroke='%23cbd5e1' stroke-width='2'/%3E%3Crect x='28' y='24' width='12' height='30' rx='2' fill='%231e293b'/%3E%3Crect x='44' y='24' width='12' height='30' rx='2' fill='%231e293b'/%3E%3Crect x='60' y='24' width='12' height='30' rx='2' fill='%231e293b'/%3E%3Ccircle cx='50' cy='64' r='6' fill='%23f59e0b'/%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Nunito & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-grad-start: #0f172a;
+      --bg-grad-end: #1e1b4b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, var(--bg-grad-start) 0%, var(--bg-grad-end) 100%);
+      color: #f8fafc;
+    }
+
+    .font-display {
+      font-family: 'Nunito', 'Inter', sans-serif;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Highway + Piano Container */
+    .stage-dock {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #020617;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Falling-Note Waterfall Canvas */
+    #waterfallWrap {
+      position: relative;
+      flex: 1;
+      min-height: 120px;
+      width: 100%;
+      background: linear-gradient(180deg, #020617 0%, #0f172a 100%);
+      overflow: hidden;
+    }
+
+    #waterfallCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Compact Piano Keyboard Styling (~25-30% shorter for portrait runway) */
+    .piano-wrapper {
+      position: relative;
+      display: flex;
+      width: 100%;
+      height: 132px;
+      flex-shrink: 0;
+      background: #0b1120;
+      padding: 6px 6px 8px 6px;
+      border-top: 3px solid #facc15;
+      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.65);
+    }
+
+    @media (min-height: 820px) {
+      .piano-wrapper {
+        height: 152px;
+      }
+    }
+
+    @media (max-height: 640px) {
+      .piano-wrapper {
+        height: 110px;
+      }
+    }
+
+    .white-key {
+      position: relative;
+      flex: 1;
+      height: 100%;
+      margin: 0 1.5px;
+      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 78%, #e2e8f0 100%);
+      border-radius: 0 0 8px 8px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 3px 0 #94a3b8;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 6px;
+      cursor: pointer;
+      transition: transform 0.05s ease, background 0.08s ease;
+      z-index: 1;
+    }
+
+    .white-key:active,
+    .white-key.is-pressed {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #64748b;
+      background: linear-gradient(180deg, #dbeafe 0%, #bfdbfe 100%);
+    }
+
+    .white-key.is-target {
+      background: linear-gradient(180deg, #fef08a 0%, #facc15 65%, #eab308 100%);
+      box-shadow: 0 3px 0 #a16207, 0 0 14px rgba(250, 204, 21, 0.65);
+      border-color: #ca8a04;
+    }
+
+    .white-key.is-correct {
+      background: linear-gradient(180deg, #86efac 0%, #22c55e 100%);
+      box-shadow: 0 1px 0 #15803d, 0 0 16px rgba(34, 197, 94, 0.8);
+      transform: translateY(2px);
+    }
+
+    .white-key.is-wrong {
+      background: linear-gradient(180deg, #fca5a5 0%, #ef4444 100%);
+      box-shadow: 0 1px 0 #b91c1c, 0 0 14px rgba(239, 68, 68, 0.75);
+      transform: translateY(2px);
+    }
+
+    .black-key {
+      position: absolute;
+      top: 6px;
+      height: 58%;
+      background: linear-gradient(180deg, #334155 0%, #0f172a 85%, #020617 100%);
+      border-radius: 0 0 7px 7px;
+      border: 1px solid #020617;
+      box-shadow: 0 4px 5px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 5px;
+      cursor: pointer;
+      z-index: 10;
+      transition: transform 0.05s ease, background 0.08s ease;
+    }
+
+    .black-key:active,
+    .black-key.is-pressed {
+      transform: translateY(2px);
+      background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+    }
+
+    .black-key.is-target {
+      background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+      box-shadow: 0 3px 12px rgba(250, 204, 21, 0.75);
+      border-color: #ca8a04;
+    }
+
+    .black-key.is-correct {
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      box-shadow: 0 3px 14px rgba(34, 197, 94, 0.8);
+    }
+
+    .black-key.is-wrong {
+      background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+      box-shadow: 0 3px 14px rgba(239, 68, 68, 0.8);
+    }
+
+    .finger-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      border: 1.5px solid #ffffff;
+      margin-bottom: 3px;
+      animation: bounceSoft 0.85s infinite ease-in-out;
+    }
+
+    .black-key .finger-badge {
+      width: 18px;
+      height: 18px;
+      font-size: 10px;
+      margin-bottom: 2px;
+    }
+
+    @keyframes bounceSoft {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+
+    @keyframes fingerGlowPulse {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(251, 146, 60, 0.85)); transform: scale(1); }
+      50% { filter: drop-shadow(0 0 12px rgba(250, 204, 21, 1)); transform: scale(1.06); }
+    }
+
+    .finger-active-svg {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: fingerGlowPulse 0.9s infinite ease-in-out;
+    }
+
+    @keyframes starPop {
+      0% { transform: translate(-50%, -50%) scale(0.4) rotate(0deg); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(1.15) rotate(var(--rot)); opacity: 0; }
+    }
+
+    .star-particle {
+      position: fixed;
+      pointer-events: none;
+      font-size: 20px;
+      z-index: 60;
+      animation: starPop 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-full overflow-hidden">
+
+  <!-- ===================== TOP HEADER BAR ===================== -->
+  <header class="shrink-0 flex items-center justify-between gap-2 px-2.5 sm:px-4 py-2 bg-slate-900/80 border-b border-white/10 backdrop-blur-md">
+    <!-- Left: Logo & Title -->
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center shadow border border-indigo-400/50 shrink-0">
+        <span class="text-base">🎹</span>
+      </div>
+      <div class="min-w-0 hidden xs:block">
+        <h1 class="font-display text-base sm:text-lg font-black text-white leading-none truncate">Piano Pal</h1>
+        <div class="flex items-center gap-1 mt-0.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span id="wakeBadgeText" class="text-[9px] font-bold text-slate-400 truncate">Ready</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: Mode Toggle (Lessons | Songs) -->
+    <div class="flex items-center bg-slate-800/90 p-0.5 rounded-xl border border-white/10 shadow-inner">
+      <button id="modeLessonsBtn" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer bg-indigo-600 text-white shadow">
+        🎓 Lessons
+      </button>
+      <button id="modeSongsBtn" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer text-slate-300 hover:text-white">
+        🎵 Songs
+      </button>
+    </div>
+
+    <!-- Right: Score, Fullscreen, Settings -->
+    <div class="flex items-center gap-1.5">
+      <button id="quickMicStatus" title="Open Calibration Settings" class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 border border-white/10 text-xs font-bold cursor-pointer hover:bg-slate-700 transition">
+        <span id="micDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="micStatusLabel" class="text-slate-200">Touch</span>
+      </button>
+
+      <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-black">
+        <span>⭐</span>
+        <span id="scoreValue">0</span>
+      </div>
+
+      <!-- Fullscreen Toggle (Hides browser address bar) -->
+      <button id="btnFullscreen" title="Toggle Full Screen" aria-label="Toggle Full Screen" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 flex items-center justify-center text-white shadow transition cursor-pointer">
+        <svg id="fsIconEnter" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+        </svg>
+        <svg id="fsIconExit" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path>
+        </svg>
+      </button>
+
+      <!-- Settings Gear -->
+      <button id="btnOpenSettings" aria-label="Microphone Calibration & Settings" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 flex items-center justify-center text-white shadow transition cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================== MAIN WORKSPACE ===================== -->
+  <main class="flex-1 flex flex-col min-h-0 px-2 sm:px-3 py-1.5 gap-1.5">
+
+    <!-- Sub-Navigation & Waterfall Controls -->
+    <div class="shrink-0 flex flex-col gap-1.5 bg-slate-900/65 border border-white/10 rounded-2xl px-2.5 py-2">
+      <!-- Row 1: Lesson Stages OR Song Picker -->
+      <div id="lessonsBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button data-stage="0" class="stage-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap cursor-pointer bg-amber-400 text-slate-950 shadow">
+          1. Middle C
+        </button>
+        <button data-stage="1" class="stage-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap cursor-pointer bg-slate-800 text-slate-200 hover:bg-slate-700">
+          2. 5-Finger Scale
+        </button>
+        <button data-stage="2" class="stage-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap cursor-pointer bg-slate-800 text-slate-200 hover:bg-slate-700">
+          3. Broken Chords
+        </button>
+        <button data-stage="3" class="stage-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap cursor-pointer bg-slate-800 text-slate-200 hover:bg-slate-700">
+          4. Steady Timing
+        </button>
+      </div>
+
+      <div id="songsBar" class="hidden items-center gap-2 w-full">
+        <select id="levelSelect" class="bg-slate-800 border border-indigo-400/40 rounded-lg px-2 py-1 text-[11px] font-extrabold text-indigo-200 cursor-pointer">
+          <option value="1">Lvl 1: Starters</option>
+          <option value="2">Lvl 2: Intermediate</option>
+          <option value="3">Lvl 3: Pop &amp; Hero Hits</option>
+        </select>
+        <select id="songSelect" class="bg-slate-800 border border-white/15 rounded-lg px-2 py-1 text-[11px] font-extrabold text-white flex-1 min-w-0 cursor-pointer"></select>
+      </div>
+
+      <!-- Row 2: Flow Mode (Wait/Rhythm), Speed, Metronome, Hands Toggle, Restart -->
+      <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-white/10">
+        <div class="flex items-center gap-1.5">
+          <!-- Wait vs Rhythm Toggle -->
+          <button id="btnFlowMode" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 cursor-pointer">
+            ⏸ Wait Mode
+          </button>
+
+          <!-- Speed Selector (Used in Rhythm Mode) -->
+          <select id="speedSelect" title="Falling Speed" class="bg-slate-800 border border-white/15 rounded-lg px-1.5 py-1 text-[11px] font-bold text-slate-200 cursor-pointer">
+            <option value="0.5">0.5×</option>
+            <option value="0.75" selected>0.75×</option>
+            <option value="1">1.0×</option>
+          </select>
+
+          <!-- Metronome Toggle + BPM -->
+          <button id="btnMetronome" class="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 border border-white/10 text-slate-300 cursor-pointer flex items-center gap-1">
+            <span id="metroDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+            <span id="metroState">Metro</span>
+          </button>
+          <select id="bpmSelect" class="bg-slate-800 border border-white/15 rounded-lg px-1.5 py-1 text-[11px] font-bold text-white cursor-pointer">
+            <option value="60">60</option>
+            <option value="80" selected>80</option>
+            <option value="100">100</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Toggle Hands Guide -->
+          <button id="btnToggleHands" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/40 cursor-pointer">
+            🖐 Hide Hands
+          </button>
+          <button id="btnRestart" class="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 cursor-pointer">
+            ↺
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compact Prompt + Toggleable Two-Hand SVG Guide -->
+    <div id="handsPanel" class="shrink-0 bg-slate-900/75 border border-amber-400/25 rounded-2xl px-2.5 py-1.5 flex flex-col items-center gap-1 transition-all">
+      <div class="w-full flex items-center justify-between gap-2">
+        <div id="promptTitle" class="font-display text-sm sm:text-base font-black text-white truncate">
+          Press C with your Right Thumb (1)!
+        </div>
+        <div id="feedbackBadge" class="shrink-0 px-2.5 py-0.5 rounded-lg text-[11px] font-black bg-slate-800 text-slate-300 border border-white/10">
+          Ready!
+        </div>
+      </div>
+
+      <svg id="handsDiagram" class="w-full h-[70px] sm:h-[82px] max-w-[360px]" viewBox="0 0 380 116" role="img" aria-label="Left and Right hand finger guide">
+        <line x1="190" y1="16" x2="190" y2="104" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 4" />
+        <text x="16" y="22" fill="#38bdf8" font-size="11" font-weight="800">L</text>
+        <text x="355" y="22" fill="#fbbf24" font-size="11" font-weight="800">R</text>
+
+        <!-- LEFT HAND -->
+        <g id="left-hand-group">
+          <path d="M52 104 Q46 66 64 56 L124 56 Q142 66 138 104 Z" fill="#fde6d2" stroke="#d4a373" stroke-width="2" />
+          <g id="lh-finger-5" class="hand-finger">
+            <rect x="42" y="34" width="17" height="36" rx="8.5" fill="#f7d5b8" stroke="#c89666" stroke-width="1.8" />
+            <ellipse cx="50.5" cy="39" rx="5.5" ry="3.5" fill="#fff5eb" opacity="0.85" />
+            <circle cx="50.5" cy="54" r="8.5" fill="#334155" stroke="#fff" stroke-width="1.5" />
+            <text x="50.5" y="57.5" text-anchor="middle" fill="#fff" font-size="10" font-weight="900">5</text>
+          </g>
+          <g id="lh-finger-4" class="hand-finger">
+            <rect x="62" y="19" width="18" height="44" rx="9" fill="#f7d5b8" stroke="#c89666" stroke-width="1.8" />
+            <ellipse cx="71" cy="24" rx="6" ry="3.8" fill="#fff5eb" opacity="0.85" />
+            <circle cx="71" cy="44" r="9" fill="#334155" stroke="#fff" stroke-width="1.5" />
+            <text x="71" y="47.5" text-anchor="middle" fill="#fff" font-size="10" font-weight="900">4</text>
+          </g>
+          <g id="lh-finger-3" class="hand-finger">
+            <rect x="83" y="10" width="19" height="52" rx="9.5" fill="#f7d5b8" stroke="#c89666" stroke-width="1.8" />
+            <ellipse cx="92.5" cy="15.5" rx="6.2" ry="4" fill="#fff5eb" opacity="0.85" />
+            <circle cx="92.5" cy="39" r="9.5" fill="#334155" stroke="#fff" stroke-width="1.5" />
+            <text x="92.5" y="42.5" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="900">3</text>
+          </g>
+          <g id="lh-finger-2" class="hand-finger">
+            <rect x="105" y="19" width="18" height="44" rx="9" fill="#f7d5b8" stroke="#c89666" stroke-width="1.8" />
+            <ellipse cx="114" cy="24" rx="6" ry="3.8" fill="#fff5eb" opacity="0.85" />
+            <circle cx="114" cy="44" r="9" fill="#334155" stroke="#fff" stroke-width="1.5" />
+            <text x="114" y="47.5" text-anchor="middle" fill="#fff" font-size="10" font-weight="900">2</text>
+          </g>
+          <g id="lh-finger-1" class="hand-finger">
+            <g transform="rotate(28 140 76)">
+              <rect x="131" y="54" width="20" height="38" rx="10" fill="#f7d5b8" stroke="#c89666" stroke-width="1.8" />
+              <ellipse cx="141" cy="60" rx="6.2" ry="3.8" fill="#fff5eb" opacity="0.85" />
+              <circle cx="141" cy="76" r="9" fill="#334155" stroke="#fff" stroke-width="1.5" />
+              <text x="141" y="79.5" text-anchor="middle" fill="#fff" font-size="10" font-weight="900">1</text>
+            </g>
+          </g>
+        </g>
+
+        <!-- RIGHT HAND -->
+        <g id="right-hand-group">
+          <path d="M242 104 Q238 66 256 56 L316 56 Q334 66 328 104 Z" fill="#fde6d2" stroke="#d4a373" stroke-width="2" />
+          <g id="rh-finger-1" class="hand-finger">
+            <g transform="rotate(-28 240 76)">
+              <rect x="229" y="54" width="20" height="38" rx="10" fill="#f7d5b8" stroke="#c89666" stroke-width="1.8" />
+              <ellipse cx="239" cy="60" rx="6.2" ry="3.8" fill="#fff5eb" opacity="0.85" />
+              <circle cx="239" cy="76" r="9" fill="#334155" stroke="#fff" stroke-width="1.5" />
+              <text x="239" y="79.5" text-anchor="middle" fill="#fff" font-size="10" font-weight="900">1</text>
+            </g>
+          </g>
+          <g id="rh-finger-2" class="hand-finger">
+            <rect x="257" y="19" width="18" height="44" rx="9" fill="#f7d5b8" stroke="#c89666" stroke-width="1.8" />
+            <ellipse cx="266" cy="24" rx="6" ry="3.8" fill="#fff5eb" opacity="0.85" />
+            <circle cx="266" cy="44" r="9" fill="#334155" stroke="#fff" stroke-width="1.5" />
+            <text x="266" y="47.5" text-anchor="middle" fill="#fff" font-size="10" font-weight="900">2</text>
+          </g>
+          <g id="rh-finger-3" class="hand-finger">
+            <rect x="278" y="10" width="19" height="52" rx="9.5" fill="#f7d5b8" stroke="#c89666" stroke-width="1.8" />
+            <ellipse cx="287.5" cy="15.5" rx="6.2" ry="4" fill="#fff5eb" opacity="0.85" />
+            <circle cx="287.5" cy="39" r="9.5" fill="#334155" stroke="#fff" stroke-width="1.5" />
+            <text x="287.5" y="42.5" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="900">3</text>
+          </g>
+          <g id="rh-finger-4" class="hand-finger">
+            <rect x="300" y="19" width="18" height="44" rx="9" fill="#f7d5b8" stroke="#c89666" stroke-width="1.8" />
+            <ellipse cx="309" cy="24" rx="6" ry="3.8" fill="#fff5eb" opacity="0.85" />
+            <circle cx="309" cy="44" r="9" fill="#334155" stroke="#fff" stroke-width="1.5" />
+            <text x="309" y="47.5" text-anchor="middle" fill="#fff" font-size="10" font-weight="900">4</text>
+          </g>
+          <g id="rh-finger-5" class="hand-finger">
+            <rect x="321" y="34" width="17" height="36" rx="8.5" fill="#f7d5b8" stroke="#c89666" stroke-width="1.8" />
+            <ellipse cx="329.5" cy="39" rx="5.5" ry="3.5" fill="#fff5eb" opacity="0.85" />
+            <circle cx="329.5" cy="54" r="8.5" fill="#334155" stroke="#fff" stroke-width="1.5" />
+            <text x="329.5" y="57.5" text-anchor="middle" fill="#fff" font-size="10" font-weight="900">5</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Visual Beat Pulse Strip (Tiny height, big clarity) -->
+    <div id="beatBarContainer" class="shrink-0 relative h-2 w-full bg-slate-800 rounded-full overflow-hidden border border-white/10">
+      <div class="absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-10 bg-emerald-500/35 border-x border-emerald-400/60"></div>
+      <div id="beatRunner" class="absolute top-0 bottom-0 w-3.5 rounded-full bg-amber-400 shadow-[0_0_8px_#facc15]" style="left: 0%;"></div>
+    </div>
+
+    <!-- ===================== WATERFALL HIGHWAY + COMPACT PIANO ===================== -->
+    <div class="stage-dock">
+      <div id="waterfallWrap">
+        <canvas id="waterfallCanvas"></canvas>
+        <!-- Compact floating feedback badge when hands panel is hidden -->
+        <div id="floatingStatus" class="hidden absolute top-2 right-2 px-2.5 py-1 rounded-lg text-xs font-black bg-slate-900/85 border border-white/15 text-amber-300 pointer-events-none"></div>
+      </div>
+      <div id="pianoContainer" class="piano-wrapper"></div>
+    </div>
+  </main>
+
+  <!-- ===================== SETTINGS & CALIBRATION DRAWER ===================== -->
+  <div id="settingsDrawer" class="fixed inset-0 z-40 hidden">
+    <div id="settingsBackdrop" class="absolute inset-0 bg-slate-950/70 backdrop-blur-sm"></div>
+    <div class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-slate-900 border-l border-white/15 shadow-2xl flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+        <div>
+          <h2 class="font-display text-xl font-black text-white">Mic Calibration &amp; Settings</h2>
+          <p class="text-xs text-slate-400">Zero ghost-note engine controls</p>
+        </div>
+        <button id="btnCloseSettings" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <div class="bg-slate-800/70 rounded-2xl p-3 border border-white/10">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Input Source</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnInputMic" class="py-2.5 rounded-xl text-sm font-extrabold bg-slate-700 text-slate-200 cursor-pointer">
+              🎤 Live Mic
+            </button>
+            <button id="btnInputTouch" class="py-2.5 rounded-xl text-sm font-extrabold bg-indigo-600 text-white cursor-pointer">
+              👆 Touch Keys
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-slate-950/70 rounded-2xl p-4 border border-indigo-500/30 space-y-3">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-indigo-300 uppercase tracking-wider">Live Signal Meter</span>
+            <span id="meterNoteDisplay" class="px-2 py-0.5 rounded-md bg-slate-800 text-amber-300 font-black">Note: --</span>
+          </div>
+
+          <div class="relative h-6 w-full bg-slate-800 rounded-lg overflow-hidden border border-white/10">
+            <div id="meterBarFill" class="h-full w-0 bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 transition-[width] duration-75"></div>
+            <div id="meterGateLine" class="absolute top-0 bottom-0 w-1 bg-white shadow-[0_0_8px_#fff]" style="left: 18%;"></div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center text-xs">
+            <div class="bg-slate-900 rounded-xl p-2 border border-white/5">
+              <div class="text-slate-400 text-[10px]">RMS Volume</div>
+              <div id="meterRmsText" class="font-black text-white mt-0.5">0.000</div>
+            </div>
+            <div class="bg-slate-900 rounded-xl p-2 border border-white/5">
+              <div class="text-slate-400 text-[10px]">Frequency</div>
+              <div id="meterHzText" class="font-black text-indigo-300 mt-0.5">-- Hz</div>
+            </div>
+            <div class="bg-slate-900 rounded-xl p-2 border border-white/5">
+              <div class="text-slate-400 text-[10px]">Clarity</div>
+              <div id="meterClarityText" class="font-black text-emerald-300 mt-0.5">0%</div>
+            </div>
+          </div>
+
+          <button id="btnAutoCalibrate" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-black text-sm shadow transition cursor-pointer">
+            🤫 Auto-Calibrate Room Noise (3s)
+          </button>
+          <p id="calibrateStatus" class="text-[11px] text-center text-slate-400">
+            Keep the room quiet during calibration to lock out fan hum &amp; hiss.
+          </p>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1.5">
+              <span class="text-slate-200">Noise Gate (Volume Threshold)</span>
+              <span id="valNoiseGate" class="text-amber-300">0.035</span>
+            </div>
+            <input id="sliderNoiseGate" type="range" min="0.005" max="0.200" step="0.001" value="0.035" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1.5">
+              <span class="text-slate-200">Pitch Clarity (Confidence %)</span>
+              <span id="valClarity" class="text-emerald-300">90%</span>
+            </div>
+            <input id="sliderClarity" type="range" min="0.75" max="0.97" step="0.01" value="0.90" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1.5">
+              <span class="text-slate-200">Debounce / Hold Frames</span>
+              <span id="valHoldFrames" class="text-indigo-300">3 frames</span>
+            </div>
+            <input id="sliderHoldFrames" type="range" min="1" max="8" step="1" value="3" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1.5">
+              <span class="text-slate-200">Octave / Transpose Offset</span>
+              <span id="valOctave" class="text-white">0</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-oct="-1" class="oct-btn py-2 rounded-xl bg-slate-800 border border-white/10 text-xs font-bold cursor-pointer">-1 Oct</button>
+              <button data-oct="0" class="oct-btn py-2 rounded-xl bg-indigo-600 border border-indigo-400 text-xs font-bold text-white cursor-pointer">0 (Std)</button>
+              <button data-oct="1" class="oct-btn py-2 rounded-xl bg-slate-800 border border-white/10 text-xs font-bold cursor-pointer">+1 Oct</button>
+            </div>
+          </div>
+
+          <label class="flex items-center justify-between bg-slate-800/60 p-3 rounded-xl border border-white/10 cursor-pointer">
+            <div>
+              <div class="text-xs font-bold text-white">Expand Frequency Range</div>
+              <div class="text-[10px] text-slate-400">Default 220–1050 Hz (locks out bass rumble)</div>
+            </div>
+            <input id="chkExpandRange" type="checkbox" class="w-5 h-5 accent-indigo-600" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== APPLICATION SCRIPT ===================== -->
+  <script>
+    /*************************************************************************
+     * 1. COLOR PALETTE, FINGER NAMES, LESSONS & 3-LEVEL SONG LIBRARY
+     *************************************************************************/
+    const FINGER_NAMES = {
+      1: 'Thumb',
+      2: 'Index',
+      3: 'Middle',
+      4: 'Ring',
+      5: 'Pinky'
+    };
+
+    const FINGER_COLORS = {
+      1: { fill: '#f59e0b', stroke: '#fde68a', text: '#0f172a' }, // Amber (Thumb)
+      2: { fill: '#38bdf8', stroke: '#bae6fd', text: '#0f172a' }, // Sky (Index)
+      3: { fill: '#34d399', stroke: '#a7f3d0', text: '#0f172a' }, // Emerald (Middle)
+      4: { fill: '#a78bfa', stroke: '#ddd6fe', text: '#0f172a' }, // Violet (Ring)
+      5: { fill: '#fb7185', stroke: '#fecdd3', text: '#0f172a' }  // Rose (Pinky)
+    };
+
+    // dur = beat duration (1 = quarter, 2 = half, 0.5 = eighth)
+    const LESSONS = [
+      {
+        id: 'stage1',
+        title: 'Stage 1 · Middle C',
+        notes: [
+          { note: 'C4', finger: 1, hand: 'right', dur: 1 },
+          { note: 'C4', finger: 1, hand: 'right', dur: 1 },
+          { note: 'D4', finger: 2, hand: 'right', dur: 1 },
+          { note: 'D4', finger: 2, hand: 'right', dur: 1 },
+          { note: 'E4', finger: 3, hand: 'right', dur: 2 },
+          { note: 'D4', finger: 2, hand: 'right', dur: 1 },
+          { note: 'C4', finger: 1, hand: 'right', dur: 2 }
+        ]
+      },
+      {
+        id: 'stage2',
+        title: 'Stage 2 · 5-Finger Scale',
+        notes: [
+          { note: 'C4', finger: 1, hand: 'right', dur: 1 },
+          { note: 'D4', finger: 2, hand: 'right', dur: 1 },
+          { note: 'E4', finger: 3, hand: 'right', dur: 1 },
+          { note: 'F4', finger: 4, hand: 'right', dur: 1 },
+          { note: 'G4', finger: 5, hand: 'right', dur: 2 },
+          { note: 'F4', finger: 4, hand: 'right', dur: 1 },
+          { note: 'E4', finger: 3, hand: 'right', dur: 1 },
+          { note: 'D4', finger: 2, hand: 'right', dur: 1 },
+          { note: 'C4', finger: 1, hand: 'right', dur: 2 }
+        ]
+      },
+      {
+        id: 'stage3',
+        title: 'Stage 3 · Broken Chords',
+        notes: [
+          { note: 'C4', finger: 1, hand: 'right', dur: 1 },
+          { note: 'E4', finger: 3, hand: 'right', dur: 1 },
+          { note: 'G4', finger: 5, hand: 'right', dur: 2 },
+          { note: 'E4', finger: 3, hand: 'right', dur: 1 },
+          { note: 'C4', finger: 1, hand: 'right', dur: 1 },
+          { note: 'E4', finger: 3, hand: 'right', dur: 1 },
+          { note: 'G4', finger: 5, hand: 'right', dur: 1 },
+          { note: 'C4', finger: 1, hand: 'right', dur: 2 }
+        ]
+      },
+      {
+        id: 'stage4',
+        title: 'Stage 4 · Steady Timing',
+        useMetronomeDefault: true,
+        notes: [
+          { note: 'C4', finger: 1, hand: 'right', dur: 1 },
+          { note: 'E4', finger: 3, hand: 'right', dur: 1 },
+          { note: 'D4', finger: 2, hand: 'right', dur: 1 },
+          { note: 'F4', finger: 4, hand: 'right', dur: 1 },
+          { note: 'E4', finger: 3, hand: 'right', dur: 1 },
+          { note: 'G4', finger: 5, hand: 'right', dur: 2 },
+          { note: 'E4', finger: 3, hand: 'right', dur: 1 },
+          { note: 'C4', finger: 1, hand: 'right', dur: 2 }
+        ]
+      }
+    ];
+
+    const SONG_LIBRARY = {
+      1: [
+        {
+          title: 'Baby Shark',
+          notes: [
+            { note: 'D4', finger: 2, dur: 1 }, { note: 'E4', finger: 3, dur: 1 },
+            { note: 'G4', finger: 5, dur: 0.75 }, { note: 'G4', finger: 5, dur: 0.75 }, { note: 'G4', finger: 5, dur: 0.75 },
+            { note: 'G4', finger: 5, dur: 0.75 }, { note: 'G4', finger: 5, dur: 0.75 }, { note: 'G4', finger: 5, dur: 0.75 }, { note: 'G4', finger: 5, dur: 1 },
+            { note: 'D4', finger: 2, dur: 1 }, { note: 'E4', finger: 3, dur: 1 },
+            { note: 'G4', finger: 5, dur: 0.75 }, { note: 'G4', finger: 5, dur: 0.75 }, { note: 'G4', finger: 5, dur: 0.75 },
+            { note: 'G4', finger: 5, dur: 0.75 }, { note: 'G4', finger: 5, dur: 0.75 }, { note: 'F#4', finger: 4, dur: 2 }
+          ]
+        },
+        {
+          title: 'Hot Cross Buns',
+          notes: [
+            { note: 'E4', finger: 3, dur: 1 }, { note: 'D4', finger: 2, dur: 1 }, { note: 'C4', finger: 1, dur: 2 },
+            { note: 'E4', finger: 3, dur: 1 }, { note: 'D4', finger: 2, dur: 1 }, { note: 'C4', finger: 1, dur: 2 },
+            { note: 'C4', finger: 1, dur: 0.6 }, { note: 'C4', finger: 1, dur: 0.6 }, { note: 'C4', finger: 1, dur: 0.6 }, { note: 'C4', finger: 1, dur: 0.6 },
+            { note: 'D4', finger: 2, dur: 0.6 }, { note: 'D4', finger: 2, dur: 0.6 }, { note: 'D4', finger: 2, dur: 0.6 }, { note: 'D4', finger: 2, dur: 0.6 },
+            { note: 'E4', finger: 3, dur: 1 }, { note: 'D4', finger: 2, dur: 1 }, { note: 'C4', finger: 1, dur: 2 }
+          ]
+        },
+        {
+          title: 'Mary Had a Little Lamb',
+          notes: [
+            { note: 'E4', finger: 3, dur: 1 }, { note: 'D4', finger: 2, dur: 1 }, { note: 'C4', finger: 1, dur: 1 }, { note: 'D4', finger: 2, dur: 1 },
+            { note: 'E4', finger: 3, dur: 1 }, { note: 'E4', finger: 3, dur: 1 }, { note: 'E4', finger: 3, dur: 2 },
+            { note: 'D4', finger: 2, dur: 1 }, { note: 'D4', finger: 2, dur: 1 }, { note: 'D4', finger: 2, dur: 2 },
+            { note: 'E4', finger: 3, dur: 1 }, { note: 'G4', finger: 5, dur: 1 }, { note: 'G4', finger: 5, dur: 2 },
+            { note: 'E4', finger: 3, dur: 1 }, { note: 'D4', finger: 2, dur: 1 }, { note: 'C4', finger: 1, dur: 1 }, { note: 'D4', finger: 2, dur: 1 },
+            { note: 'E4', finger: 3, dur: 1 }, { note: 'E4', finger: 3, dur: 1 }, { note: 'E4', finger: 3, dur: 1 }, { note: 'C4', finger: 1, dur: 2 }
+          ]
+        },
+        {
+          title: 'Twinkle Twinkle',
+          notes: [
+            { note: 'C4', finger: 1, dur: 1 }, { note: 'C4', finger: 1, dur: 1 }, { note: 'G4', finger: 5, dur: 1 }, { note: 'G4', finger: 5, dur: 1 },
+            { note: 'A4', finger: 5, dur: 1 }, { note: 'A4', finger: 5, dur: 1 }, { note: 'G4', finger: 4, dur: 2 },
+            { note: 'F4', finger: 4, dur: 1 }, { note: 'F4', finger: 4, dur: 1 }, { note: 'E4', finger: 3, dur: 1 }, { note: 'E4', finger: 3, dur: 1 },
+            { note: 'D4', finger: 2, dur: 1 }, { note: 'D4', finger: 2, dur: 1 }, { note: 'C4', finger: 1, dur: 2 }
+          ]
+        },
+        {
+          title: 'Happy Birthday',
+          notes: [
+            { note: 'C4', finger: 1, dur: 0.75 }, { note: 'C4', finger: 1, dur: 0.5 }, { note: 'D4', finger: 2, dur: 1 }, { note: 'C4', finger: 1, dur: 1 },
+            { note: 'F4', finger: 4, dur: 1 }, { note: 'E4', finger: 3, dur: 2 },
+            { note: 'C4', finger: 1, dur: 0.75 }, { note: 'C4', finger: 1, dur: 0.5 }, { note: 'D4', finger: 2, dur: 1 }, { note: 'C4', finger: 1, dur: 1 },
+            { note: 'G4', finger: 5, dur: 1 }, { note: 'F4', finger: 4, dur: 2 }
+          ]
+        }
+      ],
+      2: [
+        {
+          title: 'Chopsticks',
+          notes: [
+            { note: 'F4', finger: 2, dur: 0.75 }, { note: 'G4', finger: 3, dur: 0.75 }, { note: 'F4', finger: 2, dur: 0.75 }, { note: 'G4', finger: 3, dur: 0.75 },
+            { note: 'E4', finger: 1, dur: 0.75 }, { note: 'G4', finger: 3, dur: 0.75 }, { note: 'E4', finger: 1, dur: 0.75 }, { note: 'G4', finger: 3, dur: 0.75 },
+            { note: 'D4', finger: 1, dur: 1 }, { note: 'B4', finger: 4, dur: 1 }, { note: 'C4', finger: 1, dur: 1 }, { note: 'C5', finger: 5, dur: 2 }
+          ]
+        },
+        {
+          title: 'Old MacDonald',
+          notes: [
+            { note: 'C4', finger: 1, dur: 1 }, { note: 'C4', finger: 1, dur: 1 }, { note: 'C4', finger: 1, dur: 1 }, { note: 'G4', finger: 5, dur: 1 },
+            { note: 'A4', finger: 5, dur: 1 }, { note: 'A4', finger: 5, dur: 1 }, { note: 'G4', finger: 4, dur: 2 },
+            { note: 'E4', finger: 3, dur: 1 }, { note: 'E4', finger: 3, dur: 1 }, { note: 'D4', finger: 2, dur: 1 }, { note: 'D4', finger: 2, dur: 1 },
+            { note: 'C4', finger: 1, dur: 2 }
+          ]
+        },
+        {
+          title: 'Jingle Bells',
+          notes: [
+            { note: 'E4', finger: 3, dur: 1 }, { note: 'E4', finger: 3, dur: 1 }, { note: 'E4', finger: 3, dur: 2 },
+            { note: 'E4', finger: 3, dur: 1 }, { note: 'E4', finger: 3, dur: 1 }, { note: 'E4', finger: 3, dur: 2 },
+            { note: 'E4', finger: 3, dur: 1 }, { note: 'G4', finger: 5, dur: 1 }, { note: 'C4', finger: 1, dur: 1 }, { note: 'D4', finger: 2, dur: 1 }, { note: 'E4', finger: 3, dur: 2 },
+            { note: 'F4', finger: 4, dur: 1 }, { note: 'F4', finger: 4, dur: 1 }, { note: 'F4', finger: 4, dur: 1 }, { note: 'F4', finger: 4, dur: 1 },
+            { note: 'F4', finger: 4, dur: 1 }, { note: 'E4', finger: 3, dur: 1 }, { note: 'E4', finger: 3, dur: 1 },
+            { note: 'E4', finger: 3, dur: 1 }, { note: 'D4', finger: 2, dur: 1 }, { note: 'D4', finger: 2, dur: 1 }, { note: 'E4', finger: 3, dur: 1 }, { note: 'D4', finger: 2, dur: 1.5 }, { note: 'G4', finger: 5, dur: 2 }
+          ]
+        },
+        {
+          title: 'Ode to Joy',
+          notes: [
+            { note: 'E4', finger: 3, dur: 1 }, { note: 'E4', finger: 3, dur: 1 }, { note: 'F4', finger: 4, dur: 1 }, { note: 'G4', finger: 5, dur: 1 },
+            { note: 'G4', finger: 5, dur: 1 }, { note: 'F4', finger: 4, dur: 1 }, { note: 'E4', finger: 3, dur: 1 }, { note: 'D4', finger: 2, dur: 1 },
+            { note: 'C4', finger: 1, dur: 1 }, { note: 'C4', finger: 1, dur: 1 }, { note: 'D4', finger: 2, dur: 1 }, { note: 'E4', finger: 3, dur: 1 },
+            { note: 'E4', finger: 3, dur: 1.5 }, { note: 'D4', finger: 2, dur: 0.75 }, { note: 'D4', finger: 2, dur: 2 }
+          ]
+        }
+      ],
+      3: [
+        {
+          title: 'High Hopes (Panic! At The Disco)',
+          notes: [
+            // Iconic brass intro hook (adapted to C major / white keys)
+            { note: 'C4', finger: 1, dur: 0.75 }, { note: 'E4', finger: 2, dur: 0.75 }, { note: 'G4', finger: 4, dur: 1 }, { note: 'A4', finger: 5, dur: 0.75 }, { note: 'G4', finger: 4, dur: 1 },
+            // "Had to have high, high hopes for a living"
+            { note: 'G4', finger: 3, dur: 0.75 }, { note: 'G4', finger: 3, dur: 0.75 }, { note: 'G4', finger: 3, dur: 0.75 }, { note: 'A4', finger: 4, dur: 1 }, { note: 'C5', finger: 5, dur: 1.5 },
+            { note: 'B4', finger: 4, dur: 0.75 }, { note: 'A4', finger: 3, dur: 0.75 }, { note: 'G4', finger: 2, dur: 0.75 }, { note: 'E4', finger: 1, dur: 1 },
+            // "Shooting for the stars when I couldn't make a killing"
+            { note: 'G4', finger: 3, dur: 0.75 }, { note: 'G4', finger: 3, dur: 0.75 }, { note: 'G4', finger: 3, dur: 0.75 }, { note: 'A4', finger: 4, dur: 1 }, { note: 'C5', finger: 5, dur: 1.5 },
+            { note: 'B4', finger: 4, dur: 0.75 }, { note: 'A4', finger: 3, dur: 0.75 }, { note: 'G4', finger: 2, dur: 1 }, { note: 'C5', finger: 5, dur: 2 }
+          ]
+        },
+        {
+          title: 'Spider-Man Theme (Classic)',
+          notes: [
+            // "Spi-der-Man, Spi-der-Man"
+            { note: 'C4', finger: 1, dur: 0.75 }, { note: 'D#4', finger: 2, dur: 0.75 }, { note: 'G4', finger: 4, dur: 1.5 },
+            { note: 'F#4', finger: 3, dur: 0.75 }, { note: 'D#4', finger: 2, dur: 0.75 }, { note: 'C4', finger: 1, dur: 1.5 },
+            // "Does what-ev-er a spi-der can"
+            { note: 'C4', finger: 1, dur: 0.75 }, { note: 'D#4', finger: 2, dur: 0.75 }, { note: 'G4', finger: 4, dur: 0.75 }, { note: 'G#4', finger: 5, dur: 0.75 },
+            { note: 'G4', finger: 4, dur: 1 }, { note: 'F#4', finger: 3, dur: 0.75 }, { note: 'D#4', finger: 2, dur: 0.75 }, { note: 'C4', finger: 1, dur: 1.5 },
+            // "Spins a web a-ny size"
+            { note: 'F4', finger: 2, dur: 0.75 }, { note: 'G#4', finger: 4, dur: 0.75 }, { note: 'C5', finger: 5, dur: 1.5 },
+            { note: 'B4', finger: 4, dur: 0.75 }, { note: 'G#4', finger: 3, dur: 0.75 }, { note: 'F4', finger: 2, dur: 1.5 },
+            // "Look out! Here comes the Spi-der-Man!"
+            { note: 'G4', finger: 3, dur: 1 }, { note: 'G4', finger: 3, dur: 1.25 },
+            { note: 'G4', finger: 4, dur: 0.75 }, { note: 'F4', finger: 3, dur: 0.75 }, { note: 'D#4', finger: 2, dur: 0.75 }, { note: 'C4', finger: 1, dur: 2 }
+          ]
+        },
+        {
+          title: 'Believer (Imagine Dragons)',
+          notes: [
+            // "You made me a, you made me a be-liev-er"
+            { note: 'A4', finger: 3, dur: 0.75 }, { note: 'A4', finger: 3, dur: 0.75 }, { note: 'G4', finger: 2, dur: 0.75 }, { note: 'E4', finger: 1, dur: 1 },
+            { note: 'A4', finger: 3, dur: 0.75 }, { note: 'A4', finger: 3, dur: 0.75 }, { note: 'G4', finger: 2, dur: 0.75 }, { note: 'E4', finger: 1, dur: 1 },
+            { note: 'C5', finger: 5, dur: 0.75 }, { note: 'B4', finger: 4, dur: 0.75 }, { note: 'A4', finger: 3, dur: 1.5 },
+            // "Be-liev-er!"
+            { note: 'C5', finger: 5, dur: 0.75 }, { note: 'B4', finger: 4, dur: 0.75 }, { note: 'A4', finger: 3, dur: 1.5 },
+            // Rhythmic "Pain!" punch
+            { note: 'E4', finger: 1, dur: 1 }, { note: 'A4', finger: 3, dur: 1 }, { note: 'G4', finger: 2, dur: 0.75 }, { note: 'E4', finger: 1, dur: 1.5 }
+          ]
+        },
+        {
+          title: "Can't Stop the Feeling! (Justin Timberlake)",
+          notes: [
+            // Upbeat dance chorus hook
+            { note: 'C4', finger: 1, dur: 0.75 }, { note: 'E4', finger: 2, dur: 0.75 }, { note: 'G4', finger: 4, dur: 0.75 }, { note: 'A4', finger: 5, dur: 1 },
+            { note: 'G4', finger: 4, dur: 0.75 }, { note: 'E4', finger: 2, dur: 0.75 }, { note: 'G4', finger: 4, dur: 1 },
+            { note: 'C4', finger: 1, dur: 0.75 }, { note: 'E4', finger: 2, dur: 0.75 }, { note: 'G4', finger: 4, dur: 0.75 }, { note: 'A4', finger: 5, dur: 1 },
+            { note: 'C5', finger: 5, dur: 1 }, { note: 'B4', finger: 4, dur: 0.75 }, { note: 'A4', finger: 3, dur: 0.75 }, { note: 'G4', finger: 2, dur: 1.5 },
+            // "So just dance, dance, dance!"
+            { note: 'E4', finger: 2, dur: 0.75 }, { note: 'G4', finger: 4, dur: 1 }, { note: 'G4', finger: 4, dur: 1 }, { note: 'G4', finger: 4, dur: 1.5 }
+          ]
+        },
+        {
+          title: 'Happy (Pharrell Williams)',
+          notes: [
+            // "Be-cause I'm hap-py"
+            { note: 'F4', finger: 2, dur: 0.75 }, { note: 'F4', finger: 2, dur: 0.75 }, { note: 'G4', finger: 3, dur: 0.75 },
+            { note: 'A4', finger: 4, dur: 1 }, { note: 'C5', finger: 5, dur: 1.5 },
+            // "Clap a-long if you feel like a room with-out a roof"
+            { note: 'C5', finger: 5, dur: 0.75 }, { note: 'B4', finger: 4, dur: 0.75 }, { note: 'A4', finger: 3, dur: 0.75 },
+            { note: 'G4', finger: 2, dur: 0.75 }, { note: 'F4', finger: 1, dur: 1 },
+            { note: 'F4', finger: 1, dur: 0.75 }, { note: 'G4', finger: 2, dur: 0.75 }, { note: 'A4', finger: 3, dur: 0.75 }, { note: 'G4', finger: 2, dur: 1.5 },
+            // "Hap-py!"
+            { note: 'A4', finger: 4, dur: 1 }, { note: 'C5', finger: 5, dur: 2 }
+          ]
+        },
+        {
+          title: 'Thunder (Imagine Dragons)',
+          notes: [
+            // "Thun-der, feel the thun-der"
+            { note: 'C5', finger: 5, dur: 1 }, { note: 'G4', finger: 3, dur: 1 },
+            { note: 'E4', finger: 1, dur: 0.75 }, { note: 'G4', finger: 3, dur: 0.75 }, { note: 'C5', finger: 5, dur: 1 }, { note: 'G4', finger: 3, dur: 1 },
+            // "Light-ning then the thun-der"
+            { note: 'A4', finger: 4, dur: 0.75 }, { note: 'A4', finger: 4, dur: 0.75 }, { note: 'G4', finger: 3, dur: 0.75 }, { note: 'E4', finger: 1, dur: 0.75 },
+            { note: 'C5', finger: 5, dur: 1 }, { note: 'G4', finger: 3, dur: 1.5 },
+            // Repeating catchy chorus hook
+            { note: 'C5', finger: 5, dur: 1 }, { note: 'G4', finger: 3, dur: 1 }, { note: 'C5', finger: 5, dur: 1 }, { note: 'G4', finger: 3, dur: 2 }
+          ]
+        },
+        {
+          title: 'Pop Dance Hook',
+          notes: [
+            { note: 'C4', finger: 1, dur: 1 }, { note: 'E4', finger: 3, dur: 1 }, { note: 'G4', finger: 4, dur: 1 }, { note: 'A#4', finger: 5, dur: 1.5 },
+            { note: 'G4', finger: 4, dur: 1 }, { note: 'E4', finger: 3, dur: 1 }, { note: 'F4', finger: 2, dur: 1 }, { note: 'G#4', finger: 4, dur: 1 },
+            { note: 'C5', finger: 5, dur: 2 }
+          ]
+        },
+        {
+          title: 'Sunny Pop Chorus',
+          notes: [
+            { note: 'D4', finger: 1, dur: 1 }, { note: 'F#4', finger: 2, dur: 1 }, { note: 'A4', finger: 4, dur: 1 }, { note: 'D5', finger: 5, dur: 1.5 },
+            { note: 'B4', finger: 4, dur: 1 }, { note: 'G4', finger: 2, dur: 1 }, { note: 'A4', finger: 3, dur: 1 }, { note: 'F#4', finger: 2, dur: 1 }, { note: 'D4', finger: 1, dur: 2 }
+          ]
+        },
+        {
+          title: 'Superstar Anthem',
+          notes: [
+            { note: 'E4', finger: 1, dur: 1 }, { note: 'G#4', finger: 2, dur: 1 }, { note: 'B4', finger: 4, dur: 1 }, { note: 'E5', finger: 5, dur: 1.5 },
+            { note: 'C#5', finger: 4, dur: 1 }, { note: 'A4', finger: 2, dur: 1 }, { note: 'B4', finger: 3, dur: 1 }, { note: 'G#4', finger: 2, dur: 1 }, { note: 'E4', finger: 1, dur: 2 }
+          ]
+        }
+      ]
+    };
+
+    const KEYBOARD_LAYOUT = [
+      { note: 'C4', isBlack: false, label: 'C' },
+      { note: 'C#4', isBlack: true, label: 'C#' },
+      { note: 'D4', isBlack: false, label: 'D' },
+      { note: 'D#4', isBlack: true, label: 'D#' },
+      { note: 'E4', isBlack: false, label: 'E' },
+      { note: 'F4', isBlack: false, label: 'F' },
+      { note: 'F#4', isBlack: true, label: 'F#' },
+      { note: 'G4', isBlack: false, label: 'G' },
+      { note: 'G#4', isBlack: true, label: 'G#' },
+      { note: 'A4', isBlack: false, label: 'A' },
+      { note: 'A#4', isBlack: true, label: 'A#' },
+      { note: 'B4', isBlack: false, label: 'B' },
+      { note: 'C5', isBlack: false, label: 'C' },
+      { note: 'C#5', isBlack: true, label: 'C#' },
+      { note: 'D5', isBlack: false, label: 'D' },
+      { note: 'D#5', isBlack: true, label: 'D#' },
+      { note: 'E5', isBlack: false, label: 'E' }
+    ];
+
+    const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+    /*************************************************************************
+     * 2. APPLICATION STATE
+     *************************************************************************/
+    const state = {
+      mode: 'lessons',
+      inputMode: 'touch',
+      flowMode: 'wait',     // 'wait' (default for beginners) or 'rhythm'
+      speed: 0.75,
+      showHands: true,
+      stageIndex: 0,
+      songLevel: 1,
+      songIndex: 0,
+      stepIndex: 0,
+      score: 0,
+      // Waterfall timeline (in beats)
+      timeline: [],
+      songBeat: 0,
+      lastFrameTime: 0,
+      // Pitch detection
+      noiseGate: 0.035,
+      clarityThreshold: 0.90,
+      holdFrames: 3,
+      octaveOffset: 0,
+      expandRange: false,
+      cooldownMs: 320,
+      candidateNote: null,
+      candidateCount: 0,
+      lastTriggeredNote: null,
+      lastTriggeredTime: 0,
+      isCalibrating: false,
+      calibSamples: [],
+      // Metronome
+      metroOn: false,
+      bpm: 80,
+      lastBeatTime: 0,
+      beatProgress: 0
+    };
+
+    let audioCtx = null;
+    let analyser = null;
+    let micStream = null;
+    let audioBuffer = null;
+    let wakeLock = null;
+    let waterfallCtx = null;
+
+    function byId(id) {
+      return document.getElementById(id);
+    }
+
+    /*************************************************************************
+     * 3. FULLSCREEN & SCREEN WAKE LOCK
+     *************************************************************************/
+    async function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          const el = document.documentElement;
+          if (el.requestFullscreen) await el.requestFullscreen();
+          else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+        } else {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+        }
+      } catch (e) {
+        // Safely ignore if browser blocks fullscreen
+      }
+      updateFullscreenIcon();
+    }
+
+    function updateFullscreenIcon() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      byId('fsIconEnter')?.classList.toggle('hidden', isFs);
+      byId('fsIconExit')?.classList.toggle('hidden', !isFs);
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      updateFullscreenIcon();
+      resizeWaterfallCanvas();
+    });
+
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator && navigator.wakeLock) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          const badge = byId('wakeBadgeText');
+          if (badge) badge.textContent = 'Awake';
+          wakeLock.addEventListener('release', () => {
+            if (badge) badge.textContent = 'Ready';
+          });
+        }
+      } catch (e) {}
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') requestWakeLock();
+    });
+
+    /*************************************************************************
+     * 4. SYNTH & METRONOME
+     *************************************************************************/
+    function ensureAudioContext() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return null;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function noteToFreq(noteStr) {
+      const match = /^([A-G]#?)(\d)$/.exec(noteStr);
+      if (!match) return 440;
+      const semitone = NOTE_NAMES.indexOf(match[1]);
+      const octave = parseInt(match[2], 10);
+      const midi = (octave + 1) * 12 + semitone;
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function playSynthNote(noteStr) {
+      try {
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(noteToFreq(noteStr), ctx.currentTime);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.28, ctx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.42);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.45);
+      } catch (e) {}
+    }
+
+    function playMetronomeClick() {
+      try {
+        if (!audioCtx || !state.metroOn) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(980, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.05);
+      } catch (e) {}
+    }
+
+    /*************************************************************************
+     * 5. ZERO GHOST-NOTE PITCH DETECTOR (NSDF)
+     *************************************************************************/
+    async function startMicrophone() {
+      try {
+        const ctx = ensureAudioContext();
+        if (!ctx || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Microphone API unavailable');
+        }
+        if (micStream) micStream.getTracks().forEach(t => t.stop());
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          }
+        });
+        const source = ctx.createMediaStreamSource(micStream);
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 2048;
+        audioBuffer = new Float32Array(analyser.fftSize);
+        source.connect(analyser);
+
+        state.inputMode = 'mic';
+        updateMicStatusUI();
+        requestWakeLock();
+      } catch (err) {
+        state.inputMode = 'touch';
+        updateMicStatusUI();
+        setFeedback('Mic off · Touch Mode', 'warn');
+      }
+    }
+
+    function detectPitchNSDF(buf, sampleRate) {
+      const n = buf.length;
+      let rmsSum = 0;
+      for (let i = 0; i < n; i++) rmsSum += buf[i] * buf[i];
+      const rms = Math.sqrt(rmsSum / n);
+      if (rms < state.noiseGate) return { rms, freq: -1, clarity: 0 };
+
+      const minFreq = state.expandRange ? 130 : 220;
+      const maxFreq = state.expandRange ? 2093 : 1050;
+      const minLag = Math.floor(sampleRate / maxFreq);
+      const maxLag = Math.min(Math.floor(sampleRate / minFreq), Math.floor(n / 2));
+
+      let bestLag = -1;
+      let bestClarity = 0;
+      for (let lag = minLag; lag <= maxLag; lag++) {
+        let acf = 0;
+        let divisor = 0;
+        for (let i = 0; i < n - lag; i++) {
+          const x = buf[i];
+          const y = buf[i + lag];
+          acf += x * y;
+          divisor += x * x + y * y;
+        }
+        const nsdf = divisor > 0 ? (2 * acf) / divisor : 0;
+        if (nsdf > bestClarity) {
+          bestClarity = nsdf;
+          bestLag = lag;
+        }
+      }
+      if (bestLag === -1 || bestClarity < 0.5) return { rms, freq: -1, clarity: bestClarity };
+      return { rms, freq: sampleRate / bestLag, clarity: bestClarity };
+    }
+
+    function freqToNoteName(freq) {
+      const midiNum = Math.round(12 * Math.log2(freq / 440) + 69) + (state.octaveOffset * 12);
+      const name = NOTE_NAMES[((midiNum % 12) + 12) % 12];
+      const octave = Math.floor(midiNum / 12) - 1;
+      return `${name}${octave}`;
+    }
+
+    /*************************************************************************
+     * 6. KEYBOARD & WATERFALL TIMELINE
+     *************************************************************************/
+    function getCurrentSequence() {
+      if (state.mode === 'lessons') {
+        return LESSONS[state.stageIndex] || LESSONS[0];
+      }
+      const list = SONG_LIBRARY[state.songLevel] || SONG_LIBRARY[1];
+      return list[state.songIndex] || list[0];
+    }
+
+    function rebuildTimeline() {
+      const seq = getCurrentSequence();
+      let cursor = 0.25; // slight lead-in so first bar slides cleanly
+      state.timeline = seq.notes.map((item, idx) => {
+        const dur = item.dur || 1;
+        const entry = {
+          index: idx,
+          note: item.note,
+          finger: item.finger || 1,
+          hand: item.hand || 'right',
+          startBeat: cursor,
+          durBeat: dur,
+          hit: false
+        };
+        cursor += dur + 0.15; // crisp visual gap between consecutive identical notes
+        return entry;
+      });
+      state.stepIndex = 0;
+      state.songBeat = 0;
+    }
+
+    function buildPiano() {
+      const container = byId('pianoContainer');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const whiteKeys = KEYBOARD_LAYOUT.filter(k => !k.isBlack);
+      const whiteCount = whiteKeys.length;
+
+      whiteKeys.forEach((k) => {
+        const el = document.createElement('div');
+        el.className = 'white-key';
+        el.dataset.note = k.note;
+        el.innerHTML = `<span class="text-[11px] sm:text-xs font-black text-slate-600 pointer-events-none">${k.label}</span>`;
+        el.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          el.classList.add('is-pressed');
+          playSynthNote(k.note);
+          handleNoteInput(k.note);
+        });
+        const release = () => el.classList.remove('is-pressed');
+        el.addEventListener('pointerup', release);
+        el.addEventListener('pointerleave', release);
+        el.addEventListener('pointercancel', release);
+        container.appendChild(el);
+      });
+
+      let currentWhite = 0;
+      for (let i = 0; i < KEYBOARD_LAYOUT.length; i++) {
+        const k = KEYBOARD_LAYOUT[i];
+        if (!k.isBlack) {
+          currentWhite++;
+        } else {
+          const el = document.createElement('div');
+          el.className = 'black-key';
+          el.dataset.note = k.note;
+          const whiteWidthPct = 100 / whiteCount;
+          el.style.width = `${whiteWidthPct * 0.62}%`;
+          el.style.left = `calc(${currentWhite * whiteWidthPct}% - ${whiteWidthPct * 0.31}%)`;
+          el.innerHTML = `<span class="text-[9px] font-bold text-slate-300 pointer-events-none">${k.label}</span>`;
+          el.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            el.classList.add('is-pressed');
+            playSynthNote(k.note);
+            handleNoteInput(k.note);
+          });
+          const release = () => el.classList.remove('is-pressed');
+          el.addEventListener('pointerup', release);
+          el.addEventListener('pointerleave', release);
+          el.addEventListener('pointercancel', release);
+          container.appendChild(el);
+        }
+      }
+    }
+
+    function resizeWaterfallCanvas() {
+      const wrap = byId('waterfallWrap');
+      const canvas = byId('waterfallCanvas');
+      if (!wrap || !canvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = wrap.clientWidth;
+      const h = wrap.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      waterfallCtx = canvas.getContext('2d');
+      if (waterfallCtx) {
+        waterfallCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function drawWaterfall() {
+      const wrap = byId('waterfallWrap');
+      const piano = byId('pianoContainer');
+      if (!waterfallCtx || !wrap || !piano) return;
+
+      const W = wrap.clientWidth;
+      const H = wrap.clientHeight;
+      const ctx = waterfallCtx;
+      ctx.clearRect(0, 0, W, H);
+
+      const pianoRect = piano.getBoundingClientRect();
+      const wrapRect = wrap.getBoundingClientRect();
+      const offsetX = pianoRect.left - wrapRect.left;
+
+      // Subtle vertical lane dividers aligned to white keys
+      const laneMap = {};
+      piano.querySelectorAll('.white-key, .black-key').forEach(el => {
+        const r = el.getBoundingClientRect();
+        const x = (r.left - wrapRect.left) - offsetX + offsetX;
+        const w = r.width;
+        laneMap[el.dataset.note] = { x, w, isBlack: el.classList.contains('black-key') };
+
+        if (!el.classList.contains('black-key')) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H);
+          ctx.stroke();
+        }
+      });
+
+      // Subtle horizontal beat grid lines
+      const beatsVisible = 3.5;
+      const pxPerBeat = H / beatsVisible;
+      const hitY = H - 6;
+
+      ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+      ctx.lineWidth = 1;
+      const firstGrid = Math.floor(state.songBeat);
+      for (let b = firstGrid; b <= firstGrid + Math.ceil(beatsVisible) + 1; b++) {
+        const y = hitY - (b - state.songBeat) * pxPerBeat;
+        if (y >= 0 && y <= hitY) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+          ctx.stroke();
+        }
+      }
+
+      // Draw falling note bars
+      state.timeline.forEach(item => {
+        if (item.hit) return;
+        const lane = laneMap[item.note];
+        if (!lane) return;
+
+        const barH = Math.max(24, item.durBeat * pxPerBeat - 4);
+        const yBottom = hitY - (item.startBeat - state.songBeat) * pxPerBeat;
+        const yTop = yBottom - barH;
+
+        if (yBottom < -10 || yTop > H + 10) return;
+
+        const isCurrent = item.index === state.stepIndex;
+        const colors = FINGER_COLORS[item.finger] || FINGER_COLORS[1];
+        const padX = lane.isBlack ? 2 : 3;
+        const bx = lane.x + padX;
+        const bw = Math.max(12, lane.w - padX * 2);
+
+        ctx.save();
+        if (isCurrent) {
+          ctx.shadowColor = colors.fill;
+          ctx.shadowBlur = 14;
+        }
+        ctx.fillStyle = colors.fill;
+        drawRoundRect(ctx, bx, yTop, bw, barH, 8);
+        ctx.fill();
+
+        ctx.lineWidth = isCurrent ? 2.5 : 1.2;
+        ctx.strokeStyle = isCurrent ? '#ffffff' : colors.stroke;
+        ctx.stroke();
+        ctx.restore();
+
+        // Note letter + finger number near the bottom of the bar
+        const shortNote = item.note.replace(/[0-9]/g, '');
+        ctx.fillStyle = colors.text;
+        ctx.font = '900 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(shortNote, bx + bw / 2, Math.min(yBottom - 4, H - 6));
+
+        if (barH >= 42) {
+          ctx.font = '800 10px Inter, sans-serif';
+          ctx.fillStyle = 'rgba(15,23,42,0.75)';
+          ctx.textBaseline = 'top';
+          ctx.fillText(`(${item.finger})`, bx + bw / 2, yTop + 5);
+        }
+      });
+
+      // Glowing Hit Line right above the keys
+      ctx.save();
+      ctx.fillStyle = '#facc15';
+      ctx.shadowColor = '#facc15';
+      ctx.shadowBlur = 12;
+      ctx.fillRect(0, hitY - 2, W, 4);
+      ctx.restore();
+    }
+
+    function renderTargetState() {
+      const seq = getCurrentSequence();
+      const targetObj = state.timeline[state.stepIndex] || state.timeline[0];
+      if (!targetObj) return;
+      const activeHand = targetObj.hand || 'right';
+      const shortNote = targetObj.note.replace(/[0-9]/g, '');
+      const fColor = FINGER_COLORS[targetObj.finger] || FINGER_COLORS[1];
+
+      const promptTitle = byId('promptTitle');
+      if (promptTitle) {
+        promptTitle.textContent = state.mode === 'lessons'
+          ? `Press ${shortNote} with ${activeHand === 'left' ? 'Left' : 'Right'} ${FINGER_NAMES[targetObj.finger]} (${targetObj.finger})!`
+          : `${seq.title} · Play ${shortNote} (${state.stepIndex + 1}/${state.timeline.length})`;
+      }
+
+      // Highlight key & finger badge on keyboard
+      document.querySelectorAll('.white-key, .black-key').forEach(el => {
+        el.classList.remove('is-target');
+        const oldBadge = el.querySelector('.finger-badge');
+        if (oldBadge) oldBadge.remove();
+
+        if (el.dataset.note === targetObj.note) {
+          el.classList.add('is-target');
+          const badge = document.createElement('div');
+          badge.className = 'finger-badge';
+          badge.style.background = fColor.fill;
+          badge.style.color = fColor.text;
+          badge.textContent = targetObj.finger;
+          el.prepend(badge);
+        }
+      });
+
+      // Highlight active finger on Left/Right Hand SVG
+      ['lh', 'rh'].forEach(prefix => {
+        for (let f = 1; f <= 5; f++) {
+          const g = byId(`${prefix}-finger-${f}`);
+          if (!g) continue;
+          const isMatch =
+            targetObj.finger === f &&
+            ((activeHand === 'left' && prefix === 'lh') ||
+              (activeHand === 'right' && prefix === 'rh'));
+
+          g.classList.toggle('finger-active-svg', isMatch);
+          const rect = g.querySelector('rect');
+          const badge = g.querySelector('circle');
+          const txt = g.querySelector('text');
+          if (!rect || !badge || !txt) continue;
+
+          if (isMatch) {
+            rect.setAttribute('fill', fColor.fill);
+            rect.setAttribute('stroke', '#facc15');
+            rect.setAttribute('stroke-width', '2.5');
+            badge.setAttribute('fill', '#facc15');
+            badge.setAttribute('stroke', '#0f172a');
+            txt.setAttribute('fill', '#0f172a');
+          } else {
+            rect.setAttribute('fill', '#f7d5b8');
+            rect.setAttribute('stroke', '#c89666');
+            rect.setAttribute('stroke-width', '1.8');
+            badge.setAttribute('fill', '#334155');
+            badge.setAttribute('stroke', '#ffffff');
+            txt.setAttribute('fill', '#ffffff');
+          }
+        }
+      });
+    }
+
+    function spawnStarBurst(noteName) {
+      const el = document.querySelector(`[data-note="${noteName}"]`);
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + 8;
+      const emojis = ['⭐', '✨', '🌟', '🎉'];
+
+      for (let i = 0; i < 6; i++) {
+        const star = document.createElement('div');
+        star.className = 'star-particle';
+        star.textContent = emojis[i % emojis.length];
+        star.style.left = `${cx}px`;
+        star.style.top = `${cy}px`;
+        const angle = (Math.PI * 2 * i) / 6 - Math.PI / 2;
+        const dist = 42 + Math.random() * 28;
+        star.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        star.style.setProperty('--ty', `${Math.sin(angle) * dist - 22}px`);
+        star.style.setProperty('--rot', `${(Math.random() - 0.5) * 140}deg`);
+        document.body.appendChild(star);
+        setTimeout(() => star.remove(), 750);
+      }
+    }
+
+    function flashKey(noteName, cls) {
+      const el = document.querySelector(`[data-note="${noteName}"]`);
+      if (!el) return;
+      el.classList.add(cls);
+      setTimeout(() => el.classList.remove(cls), 240);
+    }
+
+    function setFeedback(text, type) {
+      const badge = byId('feedbackBadge');
+      const floating = byId('floatingStatus');
+      if (badge) {
+        badge.textContent = text;
+        badge.className = 'shrink-0 px-2.5 py-0.5 rounded-lg text-[11px] font-black border transition-all ';
+        if (type === 'good') badge.className += 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50';
+        else if (type === 'warn') badge.className += 'bg-amber-500/20 text-amber-300 border-amber-400/50';
+        else if (type === 'bad') badge.className += 'bg-rose-500/20 text-rose-300 border-rose-400/50';
+        else badge.className += 'bg-slate-800 text-slate-300 border-white/10';
+      }
+      if (floating && !state.showHands) {
+        floating.textContent = text;
+        floating.classList.remove('hidden');
+        clearTimeout(floating._t);
+        floating._t = setTimeout(() => floating.classList.add('hidden'), 1100);
+      }
+    }
+
+    function handleNoteInput(noteStr) {
+      const targetObj = state.timeline[state.stepIndex];
+      if (!targetObj) return;
+
+      if (noteStr === targetObj.note) {
+        targetObj.hit = true;
+        flashKey(noteStr, 'is-correct');
+        spawnStarBurst(noteStr);
+        state.score += 10;
+        const scoreEl = byId('scoreValue');
+        if (scoreEl) scoreEl.textContent = state.score;
+
+        if (state.metroOn) {
+          const dist = state.beatProgress - 0.5;
+          if (Math.abs(dist) <= 0.16) setFeedback('Perfect Timing! ✨', 'good');
+          else if (dist < 0) setFeedback('A Bit Early!', 'warn');
+          else setFeedback('A Bit Late!', 'warn');
+        } else {
+          setFeedback('Awesome! ⭐', 'good');
+        }
+
+        state.stepIndex++;
+        if (state.stepIndex >= state.timeline.length) {
+          setFeedback('Yay! Song Complete! 🎉', 'good');
+          setTimeout(() => {
+            rebuildTimeline();
+            renderTargetState();
+          }, 600);
+        } else {
+          renderTargetState();
+        }
+      } else {
+        flashKey(noteStr, 'is-wrong');
+        setFeedback(`Try ${targetObj.note.replace(/[0-9]/g, '')}!`, 'bad');
+      }
+    }
+
+    /*************************************************************************
+     * 7. MAIN ANIMATION LOOP (WATERFALL + METRONOME + MIC)
+     *************************************************************************/
+    function loop(now) {
+      if (!state.lastFrameTime) state.lastFrameTime = now;
+      const dtSec = Math.min(0.05, (now - state.lastFrameTime) / 1000);
+      state.lastFrameTime = now;
+
+      // Advance waterfall timeline
+      const currentItem = state.timeline[state.stepIndex];
+      const beatsPerSec = (state.bpm / 60) * state.speed;
+      if (currentItem) {
+        if (state.flowMode === 'wait') {
+          // Slide gently down and pause at the hit line until the key is pressed
+          if (state.songBeat < currentItem.startBeat) {
+            state.songBeat = Math.min(currentItem.startBeat, state.songBeat + dtSec * beatsPerSec * 1.15);
+          }
+        } else {
+          // Continuous Rhythm Mode
+          state.songBeat += dtSec * beatsPerSec;
+          if (state.songBeat > currentItem.startBeat + currentItem.durBeat + 0.5) {
+            currentItem.hit = true;
+            state.stepIndex++;
+            if (state.stepIndex >= state.timeline.length) {
+              rebuildTimeline();
+            }
+            renderTargetState();
+          }
+        }
+      }
+
+      drawWaterfall();
+
+      // Metronome Pulse
+      if (state.metroOn) {
+        const beatIntervalMs = (60 / state.bpm) * 1000;
+        if (!state.lastBeatTime) state.lastBeatTime = now;
+        const elapsed = now - state.lastBeatTime;
+        if (elapsed >= beatIntervalMs) {
+          state.lastBeatTime = now;
+          playMetronomeClick();
+        }
+        state.beatProgress = Math.min(1, elapsed / beatIntervalMs);
+        const runner = byId('beatRunner');
+        if (runner) runner.style.left = `calc(${state.beatProgress * 100}% - 7px)`;
+      }
+
+      // Live Mic Pitch Engine
+      if (state.inputMode === 'mic' && analyser && audioBuffer && audioCtx) {
+        analyser.getFloatTimeDomainData(audioBuffer);
+        const { rms, freq, clarity } = detectPitchNSDF(audioBuffer, audioCtx.sampleRate);
+
+        const pct = Math.min(100, (rms / 0.20) * 100);
+        const barFill = byId('meterBarFill');
+        const rmsText = byId('meterRmsText');
+        const clarityText = byId('meterClarityText');
+        const hzText = byId('meterHzText');
+        const noteDisplay = byId('meterNoteDisplay');
+
+        if (barFill) barFill.style.width = `${pct}%`;
+        if (rmsText) rmsText.textContent = rms.toFixed(3);
+        if (clarityText) clarityText.textContent = `${Math.round(clarity * 100)}%`;
+        if (hzText) hzText.textContent = freq > 0 ? `${Math.round(freq)} Hz` : '-- Hz';
+
+        if (state.isCalibrating) {
+          state.calibSamples.push(rms);
+        } else if (freq > 0 && clarity >= state.clarityThreshold) {
+          const detected = freqToNoteName(freq);
+          if (noteDisplay) noteDisplay.textContent = `Note: ${detected}`;
+
+          if (detected === state.candidateNote) state.candidateCount++;
+          else {
+            state.candidateNote = detected;
+            state.candidateCount = 1;
+          }
+
+          if (state.candidateCount >= state.holdFrames) {
+            const elapsedSinceTrigger = now - state.lastTriggeredTime;
+            if (detected !== state.lastTriggeredNote || elapsedSinceTrigger > state.cooldownMs) {
+              state.lastTriggeredNote = detected;
+              state.lastTriggeredTime = now;
+              handleNoteInput(detected);
+            }
+          }
+        } else {
+          state.candidateCount = 0;
+          state.candidateNote = null;
+          if (noteDisplay) noteDisplay.textContent = 'Note: --';
+        }
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    /*************************************************************************
+     * 8. UI WIRING & SAFE INITIALIZATION
+     *************************************************************************/
+    function updateMicStatusUI() {
+      const dot = byId('micDot');
+      const label = byId('micStatusLabel');
+      const btnMic = byId('btnInputMic');
+      const btnTouch = byId('btnInputTouch');
+
+      if (state.inputMode === 'mic') {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        if (label) label.textContent = 'Live Mic';
+        if (btnMic) btnMic.className = 'py-2.5 rounded-xl text-sm font-extrabold bg-indigo-600 text-white cursor-pointer';
+        if (btnTouch) btnTouch.className = 'py-2.5 rounded-xl text-sm font-extrabold bg-slate-700 text-slate-200 cursor-pointer';
+      } else {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        if (label) label.textContent = 'Touch';
+        if (btnTouch) btnTouch.className = 'py-2.5 rounded-xl text-sm font-extrabold bg-indigo-600 text-white cursor-pointer';
+        if (btnMic) btnMic.className = 'py-2.5 rounded-xl text-sm font-extrabold bg-slate-700 text-slate-200 cursor-pointer';
+      }
+    }
+
+    function populateSongDropdown() {
+      const select = byId('songSelect');
+      if (!select) return;
+      select.innerHTML = '';
+      (SONG_LIBRARY[state.songLevel] || []).forEach((s, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = s.title;
+        select.appendChild(opt);
+      });
+    }
+
+    function init() {
+      try {
+        buildPiano();
+        populateSongDropdown();
+        rebuildTimeline();
+        renderTargetState();
+        updateMicStatusUI();
+        resizeWaterfallCanvas();
+
+        window.addEventListener('resize', () => resizeWaterfallCanvas());
+
+        const gateLine = byId('meterGateLine');
+        if (gateLine) gateLine.style.left = `${(state.noiseGate / 0.20) * 100}%`;
+
+        // Fullscreen button
+        byId('btnFullscreen')?.addEventListener('click', toggleFullscreen);
+
+        // Mode toggles
+        byId('modeLessonsBtn')?.addEventListener('click', () => {
+          state.mode = 'lessons';
+          byId('modeLessonsBtn').className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer bg-indigo-600 text-white shadow';
+          byId('modeSongsBtn').className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer text-slate-300 hover:text-white';
+          byId('lessonsBar')?.classList.remove('hidden');
+          byId('songsBar')?.classList.add('hidden');
+          byId('songsBar')?.classList.remove('flex');
+          rebuildTimeline();
+          renderTargetState();
+        });
+
+        byId('modeSongsBtn')?.addEventListener('click', () => {
+          state.mode = 'songs';
+          byId('modeSongsBtn').className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer bg-indigo-600 text-white shadow';
+          byId('modeLessonsBtn').className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer text-slate-300 hover:text-white';
+          byId('lessonsBar')?.classList.add('hidden');
+          byId('songsBar')?.classList.remove('hidden');
+          byId('songsBar')?.classList.add('flex');
+          rebuildTimeline();
+          renderTargetState();
+        });
+
+        // Lesson stages
+        document.querySelectorAll('.stage-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.stageIndex = parseInt(btn.dataset.stage, 10);
+            document.querySelectorAll('.stage-btn').forEach(b => {
+              b.className = 'stage-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap cursor-pointer bg-slate-800 text-slate-200 hover:bg-slate-700';
+            });
+            btn.className = 'stage-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap cursor-pointer bg-amber-400 text-slate-950 shadow';
+
+            if (LESSONS[state.stageIndex]?.useMetronomeDefault && !state.metroOn) {
+              state.metroOn = true;
+              const md = byId('metroDot');
+              if (md) md.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+            }
+            rebuildTimeline();
+            renderTargetState();
+          });
+        });
+
+        // Song selectors
+        byId('levelSelect')?.addEventListener('change', (e) => {
+          state.songLevel = parseInt(e.target.value, 10);
+          state.songIndex = 0;
+          populateSongDropdown();
+          rebuildTimeline();
+          renderTargetState();
+        });
+
+        byId('songSelect')?.addEventListener('change', (e) => {
+          state.songIndex = parseInt(e.target.value, 10);
+          rebuildTimeline();
+          renderTargetState();
+        });
+
+        // Wait Mode vs Rhythm Mode toggle
+        byId('btnFlowMode')?.addEventListener('click', () => {
+          state.flowMode = state.flowMode === 'wait' ? 'rhythm' : 'wait';
+          const btn = byId('btnFlowMode');
+          if (!btn) return;
+          if (state.flowMode === 'wait') {
+            btn.textContent = '⏸ Wait Mode';
+            btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 cursor-pointer';
+          } else {
+            btn.textContent = '▶ Rhythm Mode';
+            btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-sky-500/20 text-sky-300 border border-sky-400/40 cursor-pointer';
+          }
+        });
+
+        // Speed selector
+        byId('speedSelect')?.addEventListener('change', (e) => {
+          state.speed = parseFloat(e.target.value) || 0.75;
+        });
+
+        // Toggle Hands Guide (Gives even more waterfall runway when hidden)
+        byId('btnToggleHands')?.addEventListener('click', () => {
+          state.showHands = !state.showHands;
+          const panel = byId('handsPanel');
+          const btn = byId('btnToggleHands');
+          if (panel) panel.classList.toggle('hidden', !state.showHands);
+          if (btn) {
+            btn.textContent = state.showHands ? '🖐 Hide Hands' : '🖐 Show Hands';
+            btn.className = state.showHands
+              ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/40 cursor-pointer'
+              : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 text-slate-300 border border-white/15 cursor-pointer';
+          }
+          setTimeout(resizeWaterfallCanvas, 30);
+        });
+
+        byId('btnRestart')?.addEventListener('click', () => {
+          rebuildTimeline();
+          renderTargetState();
+          setFeedback('Restarted!', 'info');
+        });
+
+        // Metronome
+        byId('btnMetronome')?.addEventListener('click', () => {
+          ensureAudioContext();
+          state.metroOn = !state.metroOn;
+          const md = byId('metroDot');
+          if (md) {
+            md.className = state.metroOn
+              ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'
+              : 'w-2 h-2 rounded-full bg-slate-500';
+          }
+        });
+
+        byId('bpmSelect')?.addEventListener('change', (e) => {
+          state.bpm = parseInt(e.target.value, 10);
+        });
+
+        // Settings Drawer
+        const drawer = byId('settingsDrawer');
+        const openDrawer = () => drawer?.classList.remove('hidden');
+        const closeDrawer = () => drawer?.classList.add('hidden');
+        byId('btnOpenSettings')?.addEventListener('click', openDrawer);
+        byId('quickMicStatus')?.addEventListener('click', openDrawer);
+        byId('btnCloseSettings')?.addEventListener('click', closeDrawer);
+        byId('settingsBackdrop')?.addEventListener('click', closeDrawer);
+
+        byId('btnInputMic')?.addEventListener('click', () => startMicrophone());
+        byId('btnInputTouch')?.addEventListener('click', () => {
+          state.inputMode = 'touch';
+          updateMicStatusUI();
+        });
+
+        byId('sliderNoiseGate')?.addEventListener('input', (e) => {
+          state.noiseGate = parseFloat(e.target.value);
+          const v = byId('valNoiseGate');
+          if (v) v.textContent = state.noiseGate.toFixed(3);
+          const gl = byId('meterGateLine');
+          if (gl) gl.style.left = `${(state.noiseGate / 0.20) * 100}%`;
+        });
+
+        byId('sliderClarity')?.addEventListener('input', (e) => {
+          state.clarityThreshold = parseFloat(e.target.value);
+          const v = byId('valClarity');
+          if (v) v.textContent = `${Math.round(state.clarityThreshold * 100)}%`;
+        });
+
+        byId('sliderHoldFrames')?.addEventListener('input', (e) => {
+          state.holdFrames = parseInt(e.target.value, 10);
+          const v = byId('valHoldFrames');
+          if (v) v.textContent = `${state.holdFrames} frames`;
+        });
+
+        byId('chkExpandRange')?.addEventListener('change', (e) => {
+          state.expandRange = e.target.checked;
+        });
+
+        document.querySelectorAll('.oct-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.octaveOffset = parseInt(btn.dataset.oct, 10);
+            const v = byId('valOctave');
+            if (v) v.textContent = state.octaveOffset > 0 ? `+${state.octaveOffset}` : state.octaveOffset;
+            document.querySelectorAll('.oct-btn').forEach(b => {
+              b.className = 'oct-btn py-2 rounded-xl bg-slate-800 border border-white/10 text-xs font-bold cursor-pointer';
+            });
+            btn.className = 'oct-btn py-2 rounded-xl bg-indigo-600 border border-indigo-400 text-xs font-bold text-white cursor-pointer';
+          });
+        });
+
+        byId('btnAutoCalibrate')?.addEventListener('click', async () => {
+          if (state.inputMode !== 'mic') await startMicrophone();
+          state.isCalibrating = true;
+          state.calibSamples = [];
+          const status = byId('calibrateStatus');
+          if (status) status.textContent = 'Listening to room silence... (3s)';
+          setTimeout(() => {
+            state.isCalibrating = false;
+            if (state.calibSamples.length > 0) {
+              const peakNoise = Math.max(...state.calibSamples);
+              const newGate = Math.min(0.18, Math.max(0.015, peakNoise * 1.45 + 0.008));
+              state.noiseGate = newGate;
+              const sl = byId('sliderNoiseGate');
+              const vg = byId('valNoiseGate');
+              const gl = byId('meterGateLine');
+              if (sl) sl.value = newGate.toFixed(3);
+              if (vg) vg.textContent = newGate.toFixed(3);
+              if (gl) gl.style.left = `${(newGate / 0.20) * 100}%`;
+              if (status) status.textContent = `Done! Peak ${peakNoise.toFixed(3)} → Gate ${newGate.toFixed(3)}.`;
+            } else if (status) {
+              status.textContent = 'No microphone samples captured.';
+            }
+          }, 3000);
+        });
+
+        requestWakeLock();
+        requestAnimationFrame(loop);
+      } catch (err) {
+        console.error('Piano Pal startup error:', err);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
